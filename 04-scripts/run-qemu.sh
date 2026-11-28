@@ -7,7 +7,7 @@
 #   QIU_PERSIST_SIZE=8G QIU_PERSIST=1 bash run-qemu.sh
 #   QIU_PERSIST_IMG=/path/persist.img QIU_PERSIST=1 bash run-qemu.sh
 
-ISO="${1:-$(dirname "$0")/../QIUOS-0.1.7.iso}"
+ISO="${1:-$(dirname "$0")/../QIUOS-0.2.0.iso}"
 MEM="${QIU_MEM:-2048}"
 KB="${QIU_KB_LAYOUT:-en-us}"
 PERSIST="${QIU_PERSIST:-0}"

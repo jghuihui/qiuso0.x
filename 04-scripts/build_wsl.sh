@@ -197,7 +197,7 @@ EOF
     bluez rfkill wpasupplicant iw iproute2 isc-dhcp-client \
     kmod util-linux e2fsprogs dosfstools parted gdisk squashfs-tools rsync tar curl wget ca-certificates \
     grub-common grub2-common grub-pc-bin grub-efi-amd64-bin mtools efibootmgr os-prober \
-    linux-firmware firmware-linux-free firmware-linux-nonfree wireless-tools \
+    linux-firmware wireless-tools \
     mesa-utils libgl1-mesa-dri \
     xdg-utils desktop-file-utils shared-mime-info hicolor-icon-theme adwaita-icon-theme \
     pciutils usbutils build-essential python3-dev python3-venv openjdk-17-jdk-headless git
@@ -230,7 +230,7 @@ stage_qiupp() {
  install -d -m 0755 "$ROOTFS/opt/qiuos/qiu/bin" "$ROOTFS/opt/qiuos/qiu/examples"
  install -m 0755 "$TREE/qiupp/build/qiuc" "$ROOTFS/opt/qiuos/qiu/bin/qiuc"
  install -m 0644 "$TREE"/qiupp/examples/*.qiu "$ROOTFS/opt/qiuos/qiu/examples/" 2>/dev/null || true
- ln -sf /opt/qiuos/qiu/bin/qiuc "$ROOTFS/usr/local/bin/qiuc"
+ ln -sfn ../../../opt/qiuos/qiu/bin/qiuc "$ROOTFS/usr/local/bin/qiuc"
  log "qiuc 安装完成"
 }
 
