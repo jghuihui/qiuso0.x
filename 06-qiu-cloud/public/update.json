@@ -1,0 +1,9 @@
+{
+  "version": "0.2.0",
+  "isoUrl": "/QIUOS-0.2.0.iso",
+  "sha256": "a9f0d3f61d89583c04efb3f9748eb2d78d6864c41dffa41b5225e955fcea45bc",
+  "size": 1158871040,
+  "releasedAt": "2026-11-28",
+  "notes": "原生 GTK3 桌面 · 显卡/无线/蓝牙驱动与完整固件 · 首次启动向导 OOBE · QIU Safe 安全中心 · 在线更新与磁盘重装",
+  "minVersion": "0.1.0"
+}

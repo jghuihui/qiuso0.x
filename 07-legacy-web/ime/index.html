@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>QIU IME 输入法演示</title>
+<link rel="stylesheet" href="qiuime.css">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Segoe UI","PingFang SC",sans-serif;background:#080c16;color:#e6edf8;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
+.demo{width:min(560px,100%);background:#0f1726;border:1px solid #1e2c44;border-radius:18px;padding:36px}
+.logo{width:56px;height:56px;border-radius:14px;background:#131e31;border:1px solid #1e2c44;display:flex;align-items:center;justify-content:center;color:#4da3ff;margin-bottom:20px}
+h1{font-size:24px;margin-bottom:6px}
+.sub{color:#8899b3;font-size:13px;margin-bottom:28px;line-height:1.6}
+.field{display:flex;flex-direction:column;gap:8px;margin-bottom:20px}
+.field label{font-size:13px;color:#8899b3}
+.field input,.field textarea{
+  background:#0a1120;border:1px solid #1e2c44;border-radius:10px;
+  padding:13px 15px;color:#e6edf8;font-size:15px;outline:none;transition:border-color .15s;
+}
+.field input:focus,.field textarea:focus{border-color:#4da3ff}
+.field textarea{resize:vertical;min-height:90px}
+.tip{background:rgba(77,163,255,.06);border:1px solid rgba(77,163,255,.25);border-radius:10px;padding:14px 16px;font-size:13px;color:#9fb8d8;line-height:1.7;margin-top:8px}
+.tip b{color:#4da3ff}
+</style>
+</head>
+<body>
+<div class="demo">
+  <div class="logo"><svg viewBox="0 0 24 24" width="28" height="28"><path d="M12 2a10 10 0 100 20 10 10 0 000-20zm-2 15l-5-5 1.4-1.4L10 14.2l7.6-7.6L19 8l-9 9z" fill="currentColor"/></svg></div>
+  <h1>QIU IME 输入法</h1>
+  <p class="sub">QIUOS 自研 Web 拼音输入法 · 点击输入框后直接输入拼音</p>
+
+  <div class="field">
+    <label>单行输入</label>
+    <input type="text" id="test1" placeholder="试试输入 nihao / qiu / zhongguo">
+  </div>
+  <div class="field">
+    <label>多行输入</label>
+    <textarea id="test2" placeholder="在这里输入拼音，按数字键选词..."></textarea>
+  </div>
+
+  <div class="tip">
+    <b>操作说明：</b><br>
+    · 输入拼音字母后弹出候选栏，按 <b>数字 1-9</b> 选词<br>
+    · <b>空格</b> 选第一个候选 · <b>Esc</b> 取消<br>
+    · <b>+ / -</b> 翻页 · 已选词汇自动学习并持久化<br>
+    · 词库可无限扩充，支持拼音前缀模糊匹配
+  </div>
+</div>
+
+<script src="dict.js"></script>
+<script src="engine.js"></script>
+<script src="qiuime.js"></script>
+<script>
+  QIUIME.attachAll('input[type=text], textarea');
+</script>
+</body>
+</html>

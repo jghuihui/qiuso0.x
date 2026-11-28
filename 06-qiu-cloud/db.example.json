@@ -1,0 +1,116 @@
+{
+  "users": [
+    {
+      "id": "86d0d422-e746-4196-bcac-e40bcfc108b1",
+      "email": "a@b.com",
+      "name": "测试用户",
+      "salt": "45d05dc50f31b267c479de7768f6d34e",
+      "pw": "9c6925b7f3f1a008174193e46a6a23e972b1ec48bd3de417e628c3c8fb4cd6fd18100e610522f57295f1e45d58722d181bb12db0904d287a5e9e964a7626052d",
+      "createdAt": "2026-11-27T14:23:35.576Z",
+      "lastLogin": "2026-11-27T14:36:00.185Z",
+      "instance": {
+        "rev": 2,
+        "hostname": "qiu-01",
+        "username": "hh",
+        "displayName": "测试用户",
+        "avatar": "Theme/Profile_img/qiu-avatar.svg",
+        "accent": "#8FB8A8",
+        "wallpaper": "Theme/Picture/Fluent-2.png",
+        "language": "zh",
+        "apps": [
+          "terminal",
+          "files"
+        ],
+        "createdAt": "2026-11-27T14:23:35.577Z",
+        "updatedAt": "2026-11-27T14:23:35.624Z"
+      }
+    },
+    {
+      "id": "d010d764-2c34-4b96-a0be-900e64911509",
+      "email": "tester1795789494@qiu.dev",
+      "name": "辉辉",
+      "salt": "7186cf9ea0b568c0aff029602be18413",
+      "pw": "fd1736671344c359671756a4a37d3720e4d64cb7bdc370d1ff091cd986121cd3086e34f8eb6a1b5c5b6bf329cde29fa56cccf433bc16d5fb213bb866032869b3",
+      "createdAt": "2026-11-27T14:24:54.904Z",
+      "lastLogin": "2026-11-27T14:24:54.904Z",
+      "instance": {
+        "rev": 2,
+        "hostname": "qiu-workstation",
+        "username": "hh",
+        "displayName": "辉辉",
+        "avatar": "Theme/Profile_img/qiu-avatar.svg",
+        "accent": "#8FB8A8",
+        "wallpaper": "Theme/Picture/Fluent-3.jpg",
+        "language": "zh",
+        "apps": [
+          "files",
+          "terminal",
+          "browser",
+          "notes",
+          "settings",
+          "appshop"
+        ],
+        "createdAt": "2026-11-27T14:24:54.904Z",
+        "updatedAt": "2026-11-27T14:24:57.739Z"
+      }
+    },
+    {
+      "id": "98e7ee25-d9dd-49ff-9bfd-ff71ae58a1a6",
+      "email": "tester1795789659@qiu.dev",
+      "name": "辉辉",
+      "salt": "dbbad04149d077e8fe3a94afca55fa89",
+      "pw": "a4ab87b4d6ccd5b7bb47f54267a87f3c865a7a56ee53b5ba00d564f2b70d943a6cc2f2aea1c405b44cc75c3db46ff3dc9e8b40143e36a951a1f5dca817a92d07",
+      "createdAt": "2026-11-27T14:27:41.290Z",
+      "lastLogin": "2026-11-27T14:27:41.290Z",
+      "instance": {
+        "rev": 2,
+        "hostname": "qiu-workstation",
+        "username": "hh",
+        "displayName": "辉辉",
+        "avatar": "Theme/Profile_img/qiu-avatar.svg",
+        "accent": "#8FB8A8",
+        "wallpaper": "Theme/Picture/Fluent-3.jpg",
+        "language": "zh",
+        "apps": [
+          "files",
+          "terminal",
+          "browser",
+          "notes",
+          "settings",
+          "appshop"
+        ],
+        "createdAt": "2026-11-27T14:27:41.290Z",
+        "updatedAt": "2026-11-27T14:27:44.102Z"
+      }
+    },
+    {
+      "id": "d923f399-4646-4201-957b-7749e16349c3",
+      "email": "18024532991@163.com",
+      "name": "huihui",
+      "salt": "d909f8e598b2a2b46b897b8041f47b09",
+      "pw": "298e4cd2c72f80227ad4efffd27bd362ac506dce05151700833c2a86b1a0f21a2981979c1230bd6342485f1b8798b2d346dfb5ae0429ca2a0e31b1a6b212cc7b",
+      "createdAt": "2026-11-27T14:39:51.267Z",
+      "lastLogin": "2026-11-27T14:39:51.267Z",
+      "instance": {
+        "rev": 1,
+        "hostname": "qiuos-3bc0",
+        "username": "qiu",
+        "displayName": "huihui",
+        "avatar": "Theme/Profile_img/qiu-avatar.svg",
+        "accent": "#7FB6F5",
+        "wallpaper": "Theme/Picture/qiu-night.png",
+        "language": "zh",
+        "apps": [
+          "files",
+          "terminal",
+          "browser",
+          "notes",
+          "settings"
+        ],
+        "createdAt": "2026-11-27T14:39:51.267Z",
+        "updatedAt": "2026-11-27T14:39:51.267Z"
+      }
+    }
+  ],
+  "createdAt": "2026-11-27T14:23:17.944Z"
+}

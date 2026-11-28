@@ -1,0 +1,11 @@
+# 构建产物
+build/*.exe
+build/*.gen.c
+examples/*.exe
+examples/*.gen.c
+src/runtime_embed.c
+
+# 编译中间件
+*.o
+*.obj
+*.pdb

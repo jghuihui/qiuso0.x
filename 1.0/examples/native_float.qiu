@@ -1,0 +1,28 @@
+// ============================================================
+//  native_float.qiu —— 浮点与数学（原生 x64 后端）
+//  运行: qiuc run examples/native_float.qiu --arch x64
+//  注意: x86 原生后端不支持 float，请用 --arch x64 或 C 后端
+// ============================================================
+
+print("圆周率 ≈", 3.14159265358979);
+print("2 的平方根 =", sqrt(2.0));
+print("2 的 10 次方 =", pow(2.0, 10.0));
+
+let a = 7.5;
+let b = 2.5;
+print("a + b =", a + b);
+print("a - b =", a - b);
+print("a * b =", a * b);
+print("a / b =", a / b);
+
+print("比较:", a > b, a == 7.5, b < 1.0);
+print("int(3.99) =", int(3.99));
+print("float(7) =", float(7));
+print("abs(-2.5) =", abs(-2.5));
+
+// 用浮点做近似计算
+var sum = 0.0;
+for i in 1..=10 {
+    sum += 1.0 / float(i);
+}
+print("调和级数前 10 项 =", sum);

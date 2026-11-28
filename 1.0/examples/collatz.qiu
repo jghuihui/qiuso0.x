@@ -1,0 +1,52 @@
+// ============================================================
+//  collatz.qiu —— 考拉兹猜想 (3n + 1)
+//  运行: qiuc run examples/collatz.qiu
+// ============================================================
+
+func collatz_steps(n: int) -> int {
+    var steps = 0;
+    var x = n;
+    while x != 1 {
+        if x % 2 == 0 {
+            x = x / 2;
+        } else {
+            x = 3 * x + 1;
+        }
+        steps += 1;
+    }
+    return steps;
+}
+
+print("=== 考拉兹猜想 ===");
+print("");
+
+// 打印 27 的完整序列
+print("27 的序列:");
+var x = 27;
+var buf = "";
+var n = 0;
+while x != 1 {
+    buf = buf + str(x) + " -> ";
+    if x % 2 == 0 { x = x / 2; }
+    else { x = 3 * x + 1; }
+    n += 1;
+    if n % 8 == 0 {
+        print("  " + buf);
+        buf = "";
+    }
+}
+print("  " + buf + "1");
+print("共", collatz_steps(27), "步");
+print("");
+
+// 在 1..9999 中找步数最多的数
+var best = 0;
+var best_n = 0;
+for k in 1..10000 {
+    let s = collatz_steps(k);
+    if s > best {
+        best = s;
+        best_n = k;
+    }
+}
+print("1 到 9999 中，步数最多的是", best_n, "，需要", best, "步");

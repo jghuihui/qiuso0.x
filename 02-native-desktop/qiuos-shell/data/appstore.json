@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "apps": [
+    {"id": "python3", "name": "Python 3", "category": "开发环境", "package": "python3", "icon": "code", "desc": "Python 3 解释器（联网 apt 下载）"},
+    {"id": "python3-pip", "name": "Python pip", "category": "开发环境", "package": "python3-pip", "icon": "code", "desc": "Python 包管理器"},
+    {"id": "python3-venv", "name": "Python venv", "category": "开发环境", "package": "python3-venv", "icon": "code", "desc": "Python 虚拟环境"},
+    {"id": "gcc", "name": "GCC 编译器", "category": "开发环境", "package": "build-essential", "icon": "code", "desc": "C/C++ 编译工具链（含 gcc/make）"},
+    {"id": "java", "name": "OpenJDK 17", "category": "开发环境", "package": "openjdk-17-jdk-headless", "icon": "code", "desc": "Java 17 开发环境"},
+    {"id": "git", "name": "Git", "category": "开发环境", "package": "git", "icon": "code", "desc": "版本控制工具"},
+    {"id": "code-oss", "name": "Code OSS", "category": "开发工具", "package": "code-oss", "icon": "code", "desc": "开源代码编辑器（universe 源，需联网）"},
+    {"id": "gimp", "name": "GIMP", "category": "影音图像", "package": "gimp", "icon": "photos", "desc": "GNU 图像处理程序"},
+    {"id": "vlc", "name": "VLC", "category": "影音图像", "package": "vlc", "icon": "media", "desc": "跨平台多媒体播放器"}
+  ]
+}

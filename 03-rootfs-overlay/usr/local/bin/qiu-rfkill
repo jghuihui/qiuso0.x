@@ -1,0 +1,112 @@
+#!/usr/bin/env python3
+"""qiu-rfkill —— QIUOS 射频开关（替代 rfkill 包，直接操作 /sys/class/rfkill）
+
+用法：
+  qiu-rfkill list                列出全部射频设备
+  qiu-rfkill block <idx|name>    软屏蔽（soft=1）
+  qiu-rfkill unblock <idx|name>  解除软屏蔽（soft=0）
+  qiu-rfkill set <wifi|bluetooth> on|off
+"""
+import os
+import sys
+from pathlib import Path
+
+BASE = Path("/sys/class/rfkill")
+TYPE_NAMES = {0: "全部", 1: "wlan", 2: "bluetooth", 3: "uwb", 4: "wimax",
+              5: "wwan", 6: "gps", 7: "fm", 8: "nfc"}
+
+
+def read(p, d=""):
+    try:
+        return (BASE / p).read_text().strip()
+    except Exception:
+        return d
+
+
+def devices():
+    out = []
+    if not BASE.is_dir():
+        return out
+    for d in sorted(BASE.iterdir(), key=lambda x: x.name):
+        if not d.name.startswith("rfkill"):
+            continue
+        out.append({
+            "idx": int(read(d.name + "/index", "0")),
+            "name": read(d.name + "/name", "?"),
+            "type": int(read(d.name + "/type", "0")),
+            "typeName": TYPE_NAMES.get(int(read(d.name + "/type", "0")), "未知"),
+            "soft": read(d.name + "/soft", "0"),
+            "hard": read(d.name + "/hard", "0"),
+            "path": str(d),
+        })
+    return out
+
+
+def write_state(dev, soft):
+    try:
+        (Path(dev["path"]) / "soft").write_text(str(soft))
+        return True
+    except Exception as e:
+        print(f"写入失败 {dev['name']}: {e}", file=sys.stderr)
+        return False
+
+
+def find(key):
+    if key.isdigit():
+        for d in devices():
+            if d["idx"] == int(key):
+                return d
+        return None
+    for d in devices():
+        if d["name"] == key:
+            return d
+    return None
+
+
+def main():
+    args = sys.argv[1:]
+    if not args or args[0] == "list":
+        devs = devices()
+        if not devs:
+            print("没有射频设备（/sys/class/rfkill 为空）")
+            return 0
+        print(f"{'IDX':<4}{'类型':<12}{'名称':<28}{'软屏蔽':<8}{'硬屏蔽'}")
+        for d in devs:
+            print(f"{d['idx']:<4}{d['typeName']:<12}{d['name']:<28}"
+                  f"{'是' if d['soft'] == '1' else '否':<8}{'是' if d['hard'] == '1' else '否'}")
+        return 0
+
+    cmd = args[0]
+    if cmd in ("block", "unblock") and len(args) >= 2:
+        d = find(args[1])
+        if not d:
+            print(f"未找到设备: {args[1]}", file=sys.stderr)
+            return 1
+        ok = write_state(d, 1 if cmd == "block" else 0)
+        print(f"{d['name']}: {'已屏蔽' if cmd == 'block' else '已解除'}")
+        return 0 if ok else 1
+
+    if cmd == "set" and len(args) >= 3:
+        want = args[1].lower()
+        on = args[2].lower() in ("on", "1", "true")
+        tmap = {"wifi": 1, "wlan": 1, "bluetooth": 2, "bt": 2,
+                "wwan": 5, "gps": 6, "nfc": 8}
+        t = tmap.get(want)
+        if t is None:
+            print(f"未知类型: {want}", file=sys.stderr)
+            return 1
+        hit = [d for d in devices() if d["type"] == t]
+        if not hit:
+            print(f"没有 {want} 射频设备", file=sys.stderr)
+            return 1
+        for d in hit:
+            write_state(d, 0 if on else 1)
+        print(f"{want}: {'已开启' if on else '已关闭'} ({len(hit)} 个设备)")
+        return 0
+
+    print(__doc__)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())

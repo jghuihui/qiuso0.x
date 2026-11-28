@@ -1,0 +1,44 @@
+// ============================================================
+//  strings.qiu —— 字符串处理
+//  运行: qiuc run examples/strings.qiu
+// ============================================================
+
+print("=== 字符串处理 ===");
+print("");
+
+let title = "  QIU++ Programming Language  ";
+let clean = trim(title);
+
+print("原始  : [" + title + "]");
+print("去空格: [" + clean + "]");
+print("大写  :", upper(clean));
+print("小写  :", lower(clean));
+print("长度  :", len(clean));
+print("含 QIU:", contains(clean, "QIU"));
+print("位置  :", index_of(clean, "Programming"));
+print("截取  :", substr(clean, 0, 5));
+print(repeat("-", 40));
+
+// 手工分词：逐字符扫描
+var word = "";
+var count = 0;
+
+for i in 0..len(clean) {
+    let ch = substr(clean, i, 1);
+    if ch == " " {
+        if len(word) > 0 {
+            count += 1;
+            print("词 " + str(count) + ": " + word + "  (长度 " + len(word) + ")");
+            word = "";
+        }
+    } else {
+        word = word + ch;
+    }
+}
+if len(word) > 0 {
+    count += 1;
+    print("词 " + str(count) + ": " + word + "  (长度 " + len(word) + ")");
+}
+
+print(repeat("-", 40));
+print("共", count, "个词");

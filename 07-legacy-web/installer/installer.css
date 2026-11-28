@@ -1,0 +1,165 @@
+/* QIUOS 安装程序 - 暗色科技感 / 液态玻璃 / 纯色无渐变 */
+:root{
+  --bg:#080c16;
+  --panel:#0f1726;
+  --panel-2:#131e31;
+  --border:#1e2c44;
+  --text:#e6edf8;
+  --text-dim:#8899b3;
+  --accent:#4da3ff;
+  --accent-deep:#1b6fd4;
+  --danger:#ff5c6c;
+  --ok:#39d98a;
+  --radius:14px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  font-family:"Segoe UI",-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+  background:var(--bg);color:var(--text);
+  min-height:100vh;display:flex;align-items:center;justify-content:center;
+  padding:24px;
+}
+.installer{
+  width:min(1040px,100%);min-height:640px;
+  display:flex;background:var(--panel);
+  border:1px solid var(--border);border-radius:20px;overflow:hidden;
+  box-shadow:0 24px 80px rgba(0,0,0,.6);
+}
+/* 左侧品牌栏 */
+.brand-panel{
+  width:280px;flex-shrink:0;padding:48px 32px;
+  background:var(--panel-2);border-right:1px solid var(--border);
+  display:flex;flex-direction:column;align-items:center;text-align:center;
+}
+.brand-logo{
+  width:88px;height:88px;border-radius:22px;
+  background:#0a1120;border:1px solid var(--border);
+  display:flex;align-items:center;justify-content:center;color:var(--accent);
+  box-shadow:inset 0 0 0 6px rgba(77,163,255,.05);
+}
+.brand-name{font-size:34px;font-weight:700;letter-spacing:2px;margin-top:20px}
+.brand-version{font-size:13px;color:var(--accent);margin-top:6px;font-family:monospace}
+.brand-tagline{font-size:13px;color:var(--text-dim);margin-top:16px;line-height:1.6}
+.brand-footer{
+  margin-top:auto;display:flex;align-items:center;gap:8px;
+  font-size:12px;color:var(--text-dim);
+}
+/* 右侧主面板 */
+.main-panel{flex:1;padding:40px 44px;display:flex;flex-direction:column;position:relative}
+.steps{display:flex;align-items:center;margin-bottom:36px}
+.step{display:flex;align-items:center;gap:8px;color:var(--text-dim);font-size:13px;white-space:nowrap}
+.step-num{
+  width:26px;height:26px;border-radius:50%;
+  border:1px solid var(--border);display:flex;align-items:center;justify-content:center;
+  font-size:12px;font-weight:600;
+}
+.step.active{color:var(--accent)}
+.step.active .step-num{background:var(--accent);color:#061224;border-color:var(--accent)}
+.step.done{color:var(--ok)}
+.step.done .step-num{background:var(--ok);color:#06210f;border-color:var(--ok)}
+.step-line{flex:1;height:1px;background:var(--border);margin:0 12px}
+.step-content{display:none;flex:1}
+.step-content.active{display:block}
+.step-content h1{font-size:26px;font-weight:650;margin-bottom:8px}
+.subtitle{color:var(--text-dim);font-size:14px;margin-bottom:24px;line-height:1.6}
+/* 磁盘列表 */
+.disk-list{display:flex;flex-direction:column;gap:12px;margin-bottom:20px}
+.disk-item{
+  border:1px solid var(--border);border-radius:var(--radius);
+  padding:18px 20px;display:flex;align-items:center;gap:16px;cursor:pointer;
+  background:rgba(255,255,255,.015);transition:border-color .15s,background .15s;
+}
+.disk-item:hover{border-color:#2a3d5c;background:rgba(255,255,255,.03)}
+.disk-item.selected{border-color:var(--accent);background:rgba(77,163,255,.06)}
+.disk-item input{display:none}
+.disk-icon{
+  width:44px;height:44px;border-radius:10px;background:#0a1120;
+  border:1px solid var(--border);display:flex;align-items:center;justify-content:center;color:var(--accent);
+}
+.disk-info{flex:1}
+.disk-info b{display:block;font-size:15px;margin-bottom:4px}
+.disk-info span{font-size:12px;color:var(--text-dim)}
+.disk-size{font-family:monospace;font-size:14px;color:var(--text-dim)}
+.loading{display:flex;align-items:center;gap:10px;color:var(--text-dim);padding:24px;justify-content:center}
+.spin{animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.warning-box{
+  display:flex;align-items:flex-start;gap:10px;
+  border:1px solid rgba(255,92,108,.3);border-radius:10px;
+  padding:14px 16px;color:var(--danger);font-size:13px;line-height:1.5;
+  background:rgba(255,92,108,.05);
+}
+.warning-box svg{flex-shrink:0;margin-top:1px}
+/* 分区选项 */
+.option-group{display:flex;flex-direction:column;gap:12px;margin-bottom:24px}
+.option-card{
+  display:flex;align-items:center;gap:16px;cursor:pointer;
+  border:1px solid var(--border);border-radius:var(--radius);padding:18px 20px;
+  background:rgba(255,255,255,.015);transition:border-color .15s,background .15s;
+}
+.option-card:hover{border-color:#2a3d5c}
+.option-card.selected{border-color:var(--accent);background:rgba(77,163,255,.06)}
+.option-card input{display:none}
+.option-icon{width:44px;height:44px;border-radius:10px;background:#0a1120;border:1px solid var(--border);display:flex;align-items:center;justify-content:center;color:var(--accent)}
+.option-text{display:flex;flex-direction:column;gap:5px}
+.option-text b{font-size:15px}
+.option-text span{font-size:12px;color:var(--text-dim);line-height:1.5}
+.partition-preview{display:flex;flex-direction:column;gap:8px}
+.part-bar{border-radius:8px;padding:14px 18px;display:flex;justify-content:space-between;align-items:center;border:1px solid var(--border)}
+.part-bar.efi{background:rgba(77,163,255,.08);border-color:rgba(77,163,255,.3)}
+.part-bar.root{background:rgba(57,217,138,.06);border-color:rgba(57,217,138,.25)}
+.part-bar span{font-size:14px;font-weight:600}
+.part-bar small{font-family:monospace;font-size:12px;color:var(--text-dim)}
+/* 表单 */
+.form-group{display:flex;flex-direction:column;gap:8px;margin-bottom:18px}
+.form-group label{font-size:13px;color:var(--text-dim)}
+.form-group input{
+  background:#0a1120;border:1px solid var(--border);border-radius:10px;
+  padding:12px 14px;color:var(--text);font-size:14px;outline:none;transition:border-color .15s;
+}
+.form-group input:focus{border-color:var(--accent)}
+/* 进度 */
+.progress-wrap{margin-bottom:24px}
+.progress-bar{height:8px;border-radius:4px;background:#0a1120;border:1px solid var(--border);overflow:hidden}
+.progress-fill{height:100%;width:0;background:var(--accent);transition:width .3s}
+.progress-text{display:flex;justify-content:space-between;margin-top:10px;font-size:13px;color:var(--text-dim)}
+.progress-text span:last-child{font-family:monospace;color:var(--accent)}
+.install-log{
+  background:#070b14;border:1px solid var(--border);border-radius:10px;
+  padding:16px;height:180px;overflow:auto;font-family:monospace;font-size:11px;
+  line-height:1.7;color:#7f92ad;white-space:pre-wrap;word-break:break-all;
+}
+.done-box{
+  display:flex;align-items:center;gap:16px;margin-top:16px;
+  border:1px solid rgba(57,217,138,.3);border-radius:12px;padding:18px 20px;
+  background:rgba(57,217,138,.06);color:var(--ok);
+}
+.done-box b{font-size:16px}
+.done-box p{font-size:13px;color:var(--text-dim);margin-top:4px}
+.hidden{display:none!important}
+/* 底部导航 */
+.nav-bar{display:flex;align-items:center;gap:12px;margin-top:28px;padding-top:20px;border-top:1px solid var(--border)}
+.nav-spacer{flex:1}
+.btn{
+  display:flex;align-items:center;gap:8px;padding:11px 20px;border-radius:10px;
+  font-size:14px;font-weight:600;cursor:pointer;border:1px solid transparent;transition:all .15s;
+}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn-ghost{background:transparent;border-color:var(--border);color:var(--text-dim)}
+.btn-ghost:not(:disabled):hover{border-color:var(--accent);color:var(--text)}
+.btn-primary{background:var(--accent);color:#061224}
+.btn-primary:hover{background:#6bb4ff}
+.dry-run-badge{
+  font-size:11px;font-family:monospace;padding:6px 10px;border-radius:6px;
+  border:1px solid var(--danger);color:var(--danger);background:rgba(255,92,108,.06);
+}
+/* 响应式 */
+@media(max-width:820px){
+  .installer{flex-direction:column}
+  .brand-panel{width:100%;padding:28px;flex-direction:row;gap:16px;text-align:left;flex-wrap:wrap}
+  .brand-logo{width:56px;height:56px}
+  .brand-name{font-size:26px;margin-top:0}
+  .brand-tagline,.brand-version{width:100%;margin-top:4px}
+  .brand-footer{margin-top:8px;width:100%}
+  .main-panel{padding:28px 24px}
+}

@@ -1,0 +1,386 @@
+#!/usr/bin/env python3
+"""qiu-persist —— QIUOS 持久化存储管理
+
+QIUOS Live 默认使用 overlay 可写根。启用 persistence 内核参数后，
+initramfs 会自动寻找持久化存储并把它作为 overlay 的 upper/work：
+
+  1) 标签为 QIUOS-PERSIST 的 ext4 分区（优先）
+  2) 启动介质根目录的 qiuos-persist.img（loop 挂载）
+
+本工具用于创建/检查这两种持久化存储。
+
+用法：
+  qiu-persist status
+  qiu-persist make-file <路径> [--size 4G] [--force]
+  qiu-persist make-partition <磁盘> [--size 4G] [--yes]
+  qiu-persist format <分区|镜像> [--yes]
+"""
+import argparse
+import os
+import re
+import shutil
+import subprocess
+import sys
+import time
+
+LABEL = "QIUOS-PERSIST"
+MARKER = "/run/qiuos/persistence"
+PERSIST_MOUNT = "/run/qiuos/persist"
+DEFAULT_SIZE = "4G"
+
+
+def die(msg, code=1):
+    print(f"[qiu-persist] 错误: {msg}", file=sys.stderr)
+    sys.exit(code)
+
+
+def info(msg):
+    print(f"[qiu-persist] {msg}", flush=True)
+
+
+def have(cmd):
+    return shutil.which(cmd) is not None
+
+
+def run(cmd, timeout=600, check=True):
+    try:
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+    except FileNotFoundError:
+        raise RuntimeError(f"缺少命令: {cmd[0]}")
+    except subprocess.TimeoutExpired:
+        raise RuntimeError(f"命令超时: {' '.join(cmd)}")
+    if check and r.returncode != 0:
+        out = ((r.stdout or "") + (r.stderr or "")).strip()
+        raise RuntimeError(f"命令失败: {' '.join(cmd)}\n{out}")
+    return r
+
+
+def require_root():
+    if hasattr(os, "geteuid") and os.geteuid() != 0:
+        die("需要 root 权限，请使用 sudo")
+
+
+def mount_sources():
+    out = []
+    try:
+        with open("/proc/mounts", "r", encoding="utf-8") as f:
+            for line in f:
+                parts = line.split()
+                if len(parts) >= 2:
+                    out.append((parts[0], parts[1]))
+    except Exception:
+        pass
+    return out
+
+
+def _source_belongs(source, disk):
+    if source == disk:
+        return True
+    if not source.startswith(disk):
+        return False
+    rest = source[len(disk):]
+    return rest[:1].isdigit() or rest.startswith("p")
+
+
+def is_mounted(path):
+    path = os.path.abspath(path)
+    return any(_source_belongs(src, path) for src, _ in mount_sources())
+
+
+def disk_fs_type(path):
+    if not have("blkid"):
+        return ""
+    r = run(["blkid", "-o", "value", "-s", "TYPE", path], check=False)
+    return r.stdout.strip().lower() if r.returncode == 0 else ""
+
+
+def parse_size(text):
+    m = re.fullmatch(r"\s*(\d+(?:\.\d+)?)\s*([KMGTP]?)(?:i?B)?\s*", str(text), re.I)
+    if not m:
+        die(f"无法识别的容量: {text}（示例: 4G / 8192M）")
+    value = float(m.group(1))
+    unit = m.group(2).upper()
+    mul = {"": 1, "K": 1024, "M": 1024 ** 2, "G": 1024 ** 3,
+           "T": 1024 ** 4, "P": 1024 ** 5}[unit]
+    return int(value * mul)
+
+
+def human(n):
+    n = float(n)
+    for unit in ("B", "KiB", "MiB", "GiB", "TiB"):
+        if n < 1024 or unit == "TiB":
+            return f"{n:.1f}{unit}" if unit != "B" else f"{int(n)}B"
+        n /= 1024
+
+
+def read_cmdline():
+    try:
+        with open("/proc/cmdline", "r", encoding="utf-8") as f:
+            return f.read().strip()
+    except Exception:
+        return ""
+
+
+def persistence_requested():
+    tokens = read_cmdline().split()
+    return any(t == "persistence" or t.startswith("persistence=") for t in tokens)
+
+
+def read_marker():
+    try:
+        with open(MARKER, "r", encoding="utf-8") as f:
+            return f.read().strip()
+    except Exception:
+        return ""
+
+
+def root_fstype():
+    if have("findmnt"):
+        r = run(["findmnt", "-n", "-o", "FSTYPE", "/"], check=False)
+        if r.returncode == 0 and r.stdout.strip():
+            return r.stdout.strip()
+    try:
+        with open("/proc/mounts", "r", encoding="utf-8") as f:
+            for line in f:
+                parts = line.split()
+                if len(parts) >= 3 and parts[1] == "/":
+                    return parts[2]
+    except Exception:
+        pass
+    return ""
+
+
+def mount_detail(path):
+    if have("findmnt"):
+        r = run(["findmnt", "-n", "-o", "SOURCE,FSTYPE,SIZE,USED,AVAIL", path], check=False)
+        if r.returncode == 0 and r.stdout.strip():
+            return r.stdout.strip()
+    return ""
+
+
+def label_candidates():
+    """列出所有 LABEL=QIUOS-PERSIST 的块设备。"""
+    if not have("lsblk"):
+        return []
+    r = run(["lsblk", "-lnpo", "NAME,LABEL,FSTYPE,SIZE"], check=False)
+    out = []
+    for line in r.stdout.splitlines():
+        parts = line.split()
+        if len(parts) >= 4 and parts[1] == LABEL:
+            out.append((parts[0], parts[2], parts[3]))
+    return out
+
+
+def cmd_status(_args):
+    mode = read_marker()
+    req = persistence_requested()
+    rootfs = root_fstype()
+
+    labels = {
+        "disk": "持久化（独立分区）",
+        "file": "持久化（镜像文件）",
+        "tmpfs": "临时模式（重启后更改丢失）",
+    }
+    if mode in labels:
+        mode_text = labels[mode]
+    elif rootfs and rootfs != "overlay":
+        mode_text = "已安装系统（磁盘根分区持久化）"
+    elif req:
+        mode_text = "已请求持久化，但本次未找到持久化存储（临时模式）"
+    else:
+        mode_text = "临时模式（未启用 persistence）"
+
+    print("QIUOS 持久化状态")
+    print(f"  启动模式 : {mode_text}")
+    print(f"  根文件系统: {rootfs or '未知'}")
+    print(f"  内核参数 : {read_cmdline() or '未知'}")
+    if mode in ("disk", "file"):
+        detail = mount_detail(PERSIST_MOUNT)
+        print(f"  持久化挂载: {PERSIST_MOUNT}  {detail}".rstrip())
+
+    found = label_candidates()
+    if found:
+        print("  持久化分区:")
+        for dev, fstype, size in found:
+            print(f"    {dev:<20}{fstype or '?':<8}{size}")
+    elif mode not in ("disk", "file"):
+        print(f"  持久化分区: 未找到 LABEL={LABEL} 的设备")
+
+    if mode not in ("disk", "file") and found:
+        print("  提示: 检测到持久化分区，但本次从「临时模式」条目启动；重启选默认条目即可启用。")
+    return 0
+
+
+def cmd_make_file(args):
+    path = os.path.abspath(args.path)
+    size = parse_size(args.size)
+    if os.path.exists(path) and not args.force:
+        die(f"文件已存在: {path}（加 --force 覆盖）")
+    parent = os.path.dirname(path) or "."
+    if not os.path.isdir(parent):
+        die(f"目录不存在: {parent}")
+    if not have("mkfs.ext4"):
+        die("缺少 mkfs.ext4（e2fsprogs）")
+
+    info(f"创建稀疏镜像 {path} ({human(size)})…")
+    with open(path, "wb") as f:
+        f.truncate(size)
+    info("格式化为 ext4…")
+    run(["mkfs.ext4", "-F", "-L", LABEL, path])
+    if os.path.basename(path) != "qiuos-persist.img":
+        info("注意: initramfs 只识别启动介质根目录的 qiuos-persist.img，请重命名或复制为该文件名。")
+    info("完成。把镜像放到启动介质根目录后重启，默认条目会自动启用持久化。")
+    return 0
+
+
+def cmd_format(args):
+    require_root()
+    target = os.path.abspath(args.target)
+    if not os.path.exists(target):
+        die(f"目标不存在: {target}")
+    if not have("mkfs.ext4"):
+        die("缺少 mkfs.ext4（e2fsprogs）")
+    if is_mounted(target):
+        die(f"{target} 正在挂载，请先卸载后再格式化")
+    if not args.yes:
+        print(f"将把 {target} 格式化为 ext4（LABEL={LABEL}），其中数据会全部丢失。")
+        print("确认无误后加 --yes 执行。")
+        return 0
+    info(f"格式化 {target} 为 ext4…")
+    run(["mkfs.ext4", "-F", "-L", LABEL, target])
+    info(f"完成。LABEL={LABEL}，重启后默认条目会自动识别。")
+    return 0
+
+
+def list_partitions(disk):
+    if not have("lsblk"):
+        return set()
+    r = run(["lsblk", "-lnpo", "NAME,TYPE", disk], check=False)
+    out = set()
+    for line in r.stdout.splitlines():
+        parts = line.split()
+        if len(parts) >= 2 and parts[1] == "part":
+            out.add(parts[0])
+    return out
+
+
+def free_regions_mib(disk):
+    """用 parted 解析空闲区域，返回 [(start_mib, end_mib, size_mib)]。"""
+    if not have("parted"):
+        return []
+    r = run(["parted", "-s", disk, "unit", "MiB", "print", "free"], check=False)
+    regions = []
+    for line in r.stdout.splitlines():
+        m = re.match(r"\s*([\d.]+)MiB\s+([\d.]+)MiB\s+([\d.]+)MiB\s+Free Space", line)
+        if m:
+            regions.append((float(m.group(1)), float(m.group(2)), float(m.group(3))))
+    return regions
+
+
+def create_partition(disk, size_bytes):
+    """在最大空闲区域创建分区，返回新分区设备路径。"""
+    size_mib = max(8.0, size_bytes / (1024 ** 2))
+    before = list_partitions(disk)
+
+    if have("sgdisk"):
+        info("使用 sgdisk 创建分区…")
+        r = run(["sgdisk", "-n", f"0:0:+{int(size_mib)}M",
+                 "-t", "0:8300", "-c", f"0:{LABEL}", disk], check=False)
+        if r.returncode != 0:
+            raise RuntimeError(((r.stdout or "") + (r.stderr or "")).strip()
+                               or "sgdisk 创建分区失败（可能没有足够空闲空间）")
+    elif have("parted"):
+        regions = free_regions_mib(disk)
+        if not regions:
+            raise RuntimeError("无法读取空闲区域（缺少 gdisk，且 parted 未解析到可用空间）")
+        start, end, avail = max(regions, key=lambda x: x[2])
+        if avail < size_mib:
+            raise RuntimeError(f"空闲空间不足: 需要 {size_mib:.0f}MiB，最大可用 {avail:.0f}MiB")
+        info(f"使用 parted 在 {start:.0f}MiB–{start + size_mib:.0f}MiB 创建分区…")
+        run(["parted", "-s", disk, "unit", "MiB", "mkpart", LABEL, "ext4",
+             f"{start:.0f}MiB", f"{start + size_mib:.0f}MiB"])
+    else:
+        raise RuntimeError("缺少分区工具: 请安装 gdisk 或 parted")
+
+    run(["partprobe", disk], check=False)
+    deadline = time.time() + 5
+    new = []
+    while time.time() < deadline:
+        after = list_partitions(disk)
+        new = sorted(after - before)
+        if new:
+            break
+        time.sleep(0.5)
+    if not new:
+        raise RuntimeError("分区已创建但内核未识别新设备，请重新插拔或重启后再格式化")
+    return new[-1]
+
+
+def cmd_make_partition(args):
+    require_root()
+    disk = os.path.abspath(args.disk)
+    if not os.path.exists(disk):
+        die(f"磁盘不存在: {disk}")
+    if not os.path.isdir("/sys/block") or not os.path.exists(f"/sys/block/{os.path.basename(disk)}"):
+        die(f"不是块设备: {disk}")
+    if not have("mkfs.ext4"):
+        die("缺少 mkfs.ext4（e2fsprogs）")
+    # 纯 ISO 写入的 U 盘没有分区表，直接建分区会覆盖引导区
+    if disk_fs_type(disk) == "iso9660":
+        die("目标是 Live 启动介质（iso9660），直接建分区会破坏引导。\n"
+            "  请改用另一块磁盘/分区，或对已有可写分区执行: qiu-persist format <分区>")
+    if is_mounted(disk):
+        die(f"{disk} 有分区正在挂载，请先卸载（umount）后再操作")
+
+    size = parse_size(args.size)
+    print(f"将在 {disk} 的空闲空间创建 {human(size)} 分区（LABEL={LABEL}）。")
+    print("该操作会修改分区表，但不会动已有分区数据；仍建议先备份。")
+    if not args.yes:
+        print("确认无误后加 --yes 执行。")
+        return 0
+
+    part = create_partition(disk, size)
+    info(f"新分区: {part}，格式化为 ext4…")
+    run(["mkfs.ext4", "-F", "-L", LABEL, part])
+    info("完成。重启后 GRUB 默认条目会自动启用持久化。")
+    return 0
+
+
+def main():
+    ap = argparse.ArgumentParser(
+        prog="qiu-persist",
+        description="QIUOS 持久化存储管理（Live overlay 的 upper/work 存储）")
+    sub = ap.add_subparsers(dest="cmd")
+
+    p = sub.add_parser("status", help="查看当前持久化状态")
+    p.set_defaults(func=cmd_status)
+
+    p = sub.add_parser("make-file", help="创建 ext4 持久化镜像文件")
+    p.add_argument("path")
+    p.add_argument("--size", default=DEFAULT_SIZE)
+    p.add_argument("--force", action="store_true")
+    p.set_defaults(func=cmd_make_file)
+
+    p = sub.add_parser("make-partition", help="在磁盘空闲空间创建持久化分区")
+    p.add_argument("disk")
+    p.add_argument("--size", default=DEFAULT_SIZE)
+    p.add_argument("--yes", action="store_true")
+    p.set_defaults(func=cmd_make_partition)
+
+    p = sub.add_parser("format", help="把现有分区/镜像格式化为持久化 ext4")
+    p.add_argument("target")
+    p.add_argument("--yes", action="store_true")
+    p.set_defaults(func=cmd_format)
+
+    a = ap.parse_args()
+    if not getattr(a, "func", None):
+        ap.print_help()
+        return 2
+    try:
+        return a.func(a)
+    except RuntimeError as e:
+        die(str(e))
+
+
+if __name__ == "__main__":
+    sys.exit(main())

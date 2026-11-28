@@ -1,0 +1,65 @@
+// ============================================================
+//  sort.qiu —— 两种排序算法
+//  运行: qiuc run examples/sort.qiu
+// ============================================================
+
+func quicksort(a: [int], lo: int, hi: int) {
+    if lo >= hi { return; }
+
+    let pivot = a[hi];
+    var i = lo - 1;
+
+    for j in lo..hi {
+        if a[j] <= pivot {
+            i += 1;
+            let t = a[i]; a[i] = a[j]; a[j] = t;
+        }
+    }
+    i += 1;
+    let t2 = a[i]; a[i] = a[hi]; a[hi] = t2;
+
+    quicksort(a, lo, i - 1);
+    quicksort(a, i + 1, hi);
+}
+
+func bubble(a: [int]) {
+    for i in 0..len(a) {
+        for j in 0..(len(a) - i - 1) {
+            if a[j] > a[j + 1] {
+                let t = a[j];
+                a[j] = a[j + 1];
+                a[j + 1] = t;
+            }
+        }
+    }
+}
+
+func clone(a: [int]) -> [int] {
+    let out: [int] = [];
+    for i in 0..len(a) {
+        push(out, a[i]);
+    }
+    return out;
+}
+
+let data = [42, 7, 19, 88, 3, 56, 21, 90, 14, 65, 31, 8];
+print("原始  :", data);
+
+let c1 = clone(data);
+quicksort(c1, 0, len(c1) - 1);
+print("快排后:", c1);
+
+let c2 = clone(data);
+bubble(c2);
+print("冒泡后:", c2);
+
+print("");
+let same = true;
+for i in 0..len(c1) {
+    if c1[i] != c2[i] { same = false; }
+}
+if same {
+    print("两种算法结果一致 ✓");
+} else {
+    print("结果不一致 ✗");
+}

@@ -1,0 +1,41 @@
+// ============================================================
+//  guess.qiu —— 猜数字游戏（交互）
+//  运行: qiuc run examples/guess.qiu
+// ============================================================
+
+print("=== 猜数字 ===");
+print("我想了一个 1 到 100 之间的整数，你有 8 次机会。");
+print("");
+
+let target = rand_range(1, 100);
+let limit = 8;
+var tries = 0;
+
+while tries < limit {
+    write("第 " + str(tries + 1) + " 次，请输入: ");
+    let line = trim(read_line());
+
+    if len(line) == 0 {
+        print("（没有输入，退出）");
+        break;
+    }
+
+    let g = int(line);
+    if g < 1 || g > 100 {
+        print("  请猜 1 到 100 之间的数");
+        continue;
+    }
+
+    tries += 1;
+
+    if g < target {
+        print("  太小了 ↑");
+    } else if g > target {
+        print("  太大了 ↓");
+    } else {
+        print("  猜对了！答案就是", target, "，你用了", tries, "次。");
+        exit(0);
+    }
+}
+
+print("机会用完啦，答案是", target);

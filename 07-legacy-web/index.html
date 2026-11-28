@@ -1,0 +1,547 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>下载 QIUOS 0.1.5 · Quantum Desktop</title>
+<meta name="description" content="QIUOS 0.1.5 镜像下载：Linux 6.12 LTS 内核、overlay 可写根、BIOS 与 UEFI 双引导。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230A0E14'/%3E%3Ccircle cx='16' cy='16' r='8' fill='none' stroke='%237FB6F5' stroke-width='2'/%3E%3Cpath d='M19 19l5 5' stroke='%237FB6F5' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>
+  :root{
+    --bg:#05070B;
+    --bg-2:#0A0E14;
+    --panel:rgba(12,16,23,.62);
+    --panel-2:rgba(255,255,255,.03);
+    --line:rgba(255,255,255,.08);
+    --line-2:rgba(255,255,255,.14);
+    --fg:#E8EEF7;
+    --fg-2:#98A4B6;
+    --fg-3:#67717F;
+    --blue:#7FB6F5;
+    --blue-dim:rgba(127,182,245,.12);
+    --mono:"SFMono-Regular",ui-monospace,"JetBrains Mono","Cascadia Mono",Menlo,Consolas,monospace;
+    --sans:"Inter","SF Pro Text",-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{
+    background:var(--bg);
+    color:var(--fg);
+    font-family:var(--sans);
+    font-size:15px;
+    line-height:1.6;
+    -webkit-font-smoothing:antialiased;
+    overflow-x:hidden;
+  }
+  a{color:inherit;text-decoration:none}
+  ::selection{background:rgba(127,182,245,.28)}
+
+  /* 背景冷光：纯色 + 大半径模糊，无渐变 */
+  .glow{position:fixed;border-radius:50%;pointer-events:none;z-index:0;filter:blur(180px)}
+  .glow-a{top:-320px;right:-240px;width:900px;height:900px;background:rgba(26,78,132,.42)}
+  .glow-b{bottom:-420px;left:-300px;width:820px;height:820px;background:rgba(14,40,78,.40)}
+  .grid-mask{
+    position:fixed;inset:0;z-index:0;pointer-events:none;
+    background-image:linear-gradient(rgba(255,255,255,.028) 1px,transparent 1px),
+                     linear-gradient(90deg,rgba(255,255,255,.028) 1px,transparent 1px);
+    background-size:72px 72px;
+    mask-image:radial-gradient(circle at 50% 22%,rgba(0,0,0,.85),transparent 72%);
+    -webkit-mask-image:radial-gradient(circle at 50% 22%,rgba(0,0,0,.85),transparent 72%);
+  }
+
+  .wrap{position:relative;z-index:1;max-width:1160px;margin:0 auto;padding:0 32px}
+
+  /* 顶栏 */
+  .topbar{
+    position:sticky;top:0;z-index:20;
+    backdrop-filter:blur(22px) saturate(150%);
+    -webkit-backdrop-filter:blur(22px) saturate(150%);
+    background:rgba(5,7,11,.72);
+    border-bottom:1px solid var(--line);
+  }
+  .topbar-inner{display:flex;align-items:center;justify-content:space-between;height:60px}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:600;letter-spacing:.14em;font-size:13.5px}
+  .brand svg{width:26px;height:26px;display:block}
+  .brand .ver{
+    font-family:var(--mono);font-size:10.5px;letter-spacing:.04em;
+    color:var(--blue);background:var(--blue-dim);
+    border:1px solid rgba(127,182,245,.24);border-radius:999px;
+    padding:2px 8px;margin-left:2px;
+  }
+  .nav{display:flex;align-items:center;gap:26px;font-size:13px;color:var(--fg-2)}
+  .nav a:hover{color:var(--fg)}
+  .nav .nav-dl{
+    display:inline-flex;align-items:center;gap:7px;
+    color:var(--fg);font-size:12.5px;
+    border:1px solid var(--line-2);border-radius:8px;
+    padding:6px 12px;transition:background .16s ease,border-color .16s ease;
+  }
+  .nav .nav-dl:hover{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.22)}
+  .nav .nav-dl svg{width:13px;height:13px}
+
+  /* Hero */
+  .hero{display:grid;grid-template-columns:1.12fr .88fr;gap:64px;align-items:center;padding:96px 0 76px}
+  .eyebrow{
+    margin:0 0 20px;font-family:var(--mono);font-size:11px;letter-spacing:.22em;
+    color:var(--blue);text-transform:uppercase;
+  }
+  h1{
+    margin:0;font-size:clamp(42px,5.4vw,68px);line-height:1.02;
+    font-weight:300;letter-spacing:-.025em;
+  }
+  h1 .thin{display:block;color:var(--fg-2);font-size:.46em;font-weight:300;letter-spacing:.02em;margin-top:18px}
+  .lede{margin:26px 0 0;max-width:32em;color:var(--fg-2);font-size:14.5px;line-height:1.75}
+  .actions{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:34px}
+  .btn{
+    display:inline-flex;align-items:center;gap:9px;height:46px;padding:0 22px;
+    border-radius:10px;font-size:14px;font-weight:500;border:1px solid transparent;
+    cursor:pointer;font-family:inherit;
+    transition:transform .16s cubic-bezier(.22,1,.36,1),background .16s ease,border-color .16s ease,color .16s ease;
+  }
+  .btn svg{width:16px;height:16px;flex:none}
+  .btn-primary{background:#E8EEF7;color:#05070B;box-shadow:0 10px 30px rgba(0,0,0,.45)}
+  .btn-primary:hover{background:#F6FAFF;transform:translateY(-1px)}
+  .btn-ghost{background:rgba(255,255,255,.04);border-color:var(--line);color:var(--fg-2)}
+  .btn-ghost:hover{background:rgba(255,255,255,.075);border-color:var(--line-2);color:var(--fg)}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
+  .chip{
+    font-family:var(--mono);font-size:10.5px;letter-spacing:.06em;color:var(--fg-3);
+    border:1px solid var(--line);border-radius:999px;padding:4px 10px;
+  }
+
+  /* Hero 右侧：镜像卡 */
+  .release-note{
+    margin:18px 0 0;max-width:34em;font-size:12px;line-height:1.7;color:var(--fg-3);
+    border-left:2px solid rgba(127,182,245,.35);padding-left:12px;
+  }
+  .release-note b{color:var(--blue);font-weight:500}
+  .mirror{
+    position:relative;border-radius:22px;padding:22px;
+    background:var(--panel);
+    border:1px solid var(--line);
+    backdrop-filter:blur(26px) saturate(160%);
+    -webkit-backdrop-filter:blur(26px) saturate(160%);
+    box-shadow:0 40px 120px rgba(0,0,0,.62),inset 0 1px 0 rgba(255,255,255,.06);
+  }
+  .mirror-art{
+    position:relative;height:196px;border-radius:14px;
+    background:#080B11;border:1px solid var(--line);
+    display:flex;align-items:center;justify-content:center;overflow:hidden;
+  }
+  .mirror-art svg{width:100%;height:100%;display:block}
+  .mirror-rows{display:grid;gap:1px;margin-top:18px;border-top:1px solid var(--line)}
+  .row{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:11px 2px;border-bottom:1px solid var(--line)}
+  .row:last-child{border-bottom:0}
+  .row dt{color:var(--fg-3);font-size:12px}
+  .row dd{margin:0;font-family:var(--mono);font-size:11.5px;color:var(--fg-2);text-align:right}
+  .row dd.ok{color:var(--blue)}
+
+  /* 通用面板 */
+  .panel{
+    background:var(--panel);border:1px solid var(--line);border-radius:18px;
+    backdrop-filter:blur(22px) saturate(150%);-webkit-backdrop-filter:blur(22px) saturate(150%);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.05);
+  }
+  section[id]{scroll-margin-top:84px}
+  .sec{padding:0 0 84px}
+  .sec-head{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;margin-bottom:22px}
+  .sec-head h2{margin:0;font-size:19px;font-weight:500;letter-spacing:.01em}
+  .sec-head p{margin:0;font-size:12.5px;color:var(--fg-3);font-family:var(--mono);letter-spacing:.08em}
+
+  /* 文件信息 */
+  .file-card{padding:6px 26px}
+  .file-line{display:grid;grid-template-columns:132px 1fr auto;align-items:center;gap:18px;padding:15px 0;border-bottom:1px solid var(--line)}
+  .file-line:last-child{border-bottom:0}
+  .file-line .k{font-size:12.5px;color:var(--fg-3)}
+  .file-line .v{font-family:var(--mono);font-size:12.5px;color:var(--fg);word-break:break-all}
+  .file-line .v.dim{color:var(--fg-2)}
+  .mini-copy{
+    display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px;
+    background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:6px;
+    color:var(--fg-3);font-size:11px;font-family:inherit;cursor:pointer;
+    transition:background .16s ease,color .16s ease;
+  }
+  .mini-copy:hover{background:rgba(255,255,255,.08);color:var(--fg)}
+  .mini-copy svg{width:12px;height:12px}
+
+  /* 三步 */
+  .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+  .step{padding:26px 24px 24px;position:relative}
+  .step .num{
+    font-family:var(--mono);font-size:11px;letter-spacing:.14em;color:var(--blue);
+    opacity:.9;
+  }
+  .step h3{margin:14px 0 8px;font-size:14.5px;font-weight:500}
+  .step p{margin:0;font-size:13px;line-height:1.7;color:var(--fg-2)}
+  .step code{
+    font-family:var(--mono);font-size:11.5px;color:var(--fg);
+    background:rgba(255,255,255,.05);border:1px solid var(--line);
+    border-radius:4px;padding:1px 6px;
+  }
+  .step code.block{
+    display:block;margin-top:9px;padding:9px 11px;border-radius:6px;
+    font-size:11px;line-height:1.75;color:var(--fg-2);
+    background:rgba(0,0,0,.34);border:1px solid var(--line);
+    white-space:pre-wrap;word-break:break-all;
+  }
+  .step .ic{
+    position:absolute;top:24px;right:22px;width:18px;height:18px;opacity:.3;
+  }
+
+  /* 校验 */
+  .verify-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .term{padding:18px 20px 20px;border-radius:14px}
+  .term-bar{display:flex;align-items:center;gap:7px;padding-bottom:14px;border-bottom:1px solid var(--line);margin-bottom:14px}
+  .dot{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.14)}
+  .term-bar span{margin-left:6px;font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;color:var(--fg-3)}
+  .code{
+    font-family:var(--mono);font-size:12px;line-height:1.75;color:var(--fg-2);
+    white-space:pre-wrap;word-break:break-all;margin:0;
+  }
+  .code .p{color:var(--blue)}
+  .code .c{color:var(--fg-3)}
+  .hash-line{display:flex;align-items:center;gap:12px;justify-content:space-between;flex-wrap:wrap}
+  details.tips{margin-top:16px;border-top:1px solid var(--line);padding-top:14px}
+  details.tips summary{cursor:pointer;font-size:12.5px;color:var(--fg-2);list-style:none}
+  details.tips summary::-webkit-details-marker{display:none}
+  details.tips summary::before{content:"+";font-family:var(--mono);color:var(--fg-3);margin-right:9px}
+  details.tips[open] summary::before{content:"−"}
+  details.tips ul{margin:12px 0 0;padding-left:18px;color:var(--fg-2);font-size:12.5px;line-height:1.8}
+
+  /* 页脚 */
+  footer{border-top:1px solid var(--line);padding:30px 0 44px}
+  .foot{display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap;font-size:12px;color:var(--fg-3)}
+  .foot .brand{font-size:12px;letter-spacing:.16em;color:var(--fg-2);font-weight:500}
+  .foot .brand svg{width:18px;height:18px}
+
+  /* Toast */
+  .toast{
+    position:fixed;left:50%;bottom:34px;transform:translate(-50%,16px);
+    background:rgba(18,24,33,.94);border:1px solid var(--line-2);border-radius:9px;
+    padding:10px 18px;font-size:12.5px;color:var(--fg);
+    box-shadow:0 20px 50px rgba(0,0,0,.6);
+    opacity:0;pointer-events:none;transition:opacity .2s ease,transform .2s ease;z-index:50;
+    backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+  }
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+
+  @media (max-width:980px){
+    .hero{grid-template-columns:1fr;gap:44px;padding:64px 0 56px}
+    .steps{grid-template-columns:1fr}
+    .verify-grid{grid-template-columns:1fr}
+    .wrap{padding:0 22px}
+    .nav{gap:16px}
+    .nav a:not(.nav-dl){display:none}
+  }
+  @media (max-width:560px){
+    .file-line{grid-template-columns:1fr;gap:4px}
+    .file-line .mini-copy{justify-self:start;margin-top:6px}
+    .sec{padding-bottom:60px}
+    h1{font-size:40px}
+  }
+</style>
+</head>
+<body>
+<div class="glow glow-a"></div>
+<div class="glow glow-b"></div>
+<div class="grid-mask"></div>
+
+<header class="topbar">
+  <div class="wrap topbar-inner">
+    <a class="brand" href="#top">
+      <svg viewBox="0 0 32 32" fill="none" aria-hidden="true">
+        <rect x="1" y="1" width="30" height="30" rx="8" stroke="rgba(255,255,255,.22)"/>
+        <circle cx="16" cy="15" r="6.4" stroke="#9AC8FA" stroke-width="1.7"/>
+        <path d="M18.6 18.2L22 22" stroke="#9AC8FA" stroke-width="1.7" stroke-linecap="round"/>
+        <circle cx="16" cy="15" r="2.1" fill="#9AC8FA" fill-opacity=".7"/>
+      </svg>
+      QIUOS <span class="ver">v0.1.5</span>
+    </a>
+    <nav class="nav">
+      <a href="#file">镜像信息</a>
+      <a href="#install">安装步骤</a>
+      <a href="#verify">校验</a>
+      <a class="nav-dl" id="nav-dl" href="#" download>
+        <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+          <path d="M8 2v7.2M8 9.4l-2.9-2.9M8 9.4l2.9-2.9" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M2.6 11.6v1.2c0 .5.4.9.9.9h9c.5 0 .9-.4.9-.9v-1.2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+        </svg>
+        下载
+      </a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap" id="top">
+
+  <section class="hero">
+    <div class="hero-copy">
+      <p class="eyebrow">Quantum Desktop · Linux 6.12 LTS</p>
+      <h1>QIUOS 0.1.5<span class="thin">暗夜极简 · 真实后端 · 全 SVG</span></h1>
+      <p class="lede">
+        自建内核与 rootfs，overlay 可写根，Chromium 内嵌 Web 桌面上跑着真实文件系统、真实终端与
+        QIU Safe 安全网关。一个 ISO，同时支持传统 BIOS 与 UEFI 启动。
+      </p>
+      <div class="actions">
+        <a class="btn btn-primary" id="dl-btn" href="#" download>
+          <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M8 2v7.2M8 9.4l-2.9-2.9M8 9.4l2.9-2.9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M2.6 11.6v1.2c0 .5.4.9.9.9h9c.5 0 .9-.4.9-.9v-1.2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+          </svg>
+          下载 ISO · 684 MB
+        </a>
+        <button class="btn btn-ghost" id="copy-btn" type="button">
+          <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <rect x="5.6" y="5.6" width="8" height="8" rx="2" stroke="currentColor" stroke-width="1.3"/>
+            <path d="M10.4 5.4V4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v4.4a2 2 0 0 0 2 2h1.4" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
+          </svg>
+          复制直链
+        </button>
+      </div>
+      <div class="chips">
+        <span class="chip">x86_64</span>
+        <span class="chip">BIOS + UEFI</span>
+        <span class="chip">SHA-256</span>
+        <span class="chip">684 MB</span>
+      </div>
+      <p class="release-note"><b>0.1.5 修复</b>：GRUB BIOS 引导（El Torito cdboot）、内核 framebuffer console（不再开机黑屏）、overlay 可写层迁移、Chrome kiosk 启动链路。已在 QEMU 实机验证到桌面。</p>
+    </div>
+
+    <aside class="mirror">
+      <div class="mirror-art">
+        <svg viewBox="0 0 420 200" fill="none" aria-hidden="true">
+          <rect x="0" y="0" width="420" height="200" fill="#080B11"/>
+          <g opacity=".5">
+            <path d="M0 150h420" stroke="rgba(255,255,255,.05)"/>
+            <path d="M0 100h420" stroke="rgba(255,255,255,.04)"/>
+            <path d="M0 50h420" stroke="rgba(255,255,255,.04)"/>
+          </g>
+          <circle cx="210" cy="96" r="58" stroke="rgba(127,182,245,.28)"/>
+          <circle cx="210" cy="96" r="38" stroke="rgba(127,182,245,.18)"/>
+          <circle cx="210" cy="96" r="78" stroke="rgba(127,182,245,.09)" stroke-dasharray="2 6"/>
+          <circle cx="210" cy="96" r="18" stroke="rgba(232,238,247,.65)" stroke-width="1.4"/>
+          <circle cx="210" cy="96" r="5" fill="#7FB6F5" fill-opacity=".85"/>
+          <circle cx="268" cy="96" r="3.2" fill="#7FB6F5" fill-opacity=".9"/>
+          <circle cx="210" cy="38" r="2.6" fill="rgba(232,238,247,.55)"/>
+          <circle cx="152" cy="130" r="2.2" fill="rgba(232,238,247,.35)"/>
+          <path d="M210 78v-14M210 114v14M192 96h-14M228 96h14" stroke="rgba(232,238,247,.22)" stroke-linecap="round"/>
+          <text x="24" y="180" fill="rgba(152,164,182,.55)" font-family="ui-monospace,monospace" font-size="9.5" letter-spacing="2.4">QIUOS · QUANTUM KERNEL</text>
+          <text x="396" y="26" fill="rgba(127,182,245,.6)" font-family="ui-monospace,monospace" font-size="9.5" text-anchor="end" letter-spacing="1.6">6.12.119</text>
+        </svg>
+      </div>
+      <dl class="mirror-rows">
+        <div class="row"><dt>版本</dt><dd class="ok">0.1.5</dd></div>
+        <div class="row"><dt>文件大小</dt><dd>684 MB</dd></div>
+        <div class="row"><dt>内核</dt><dd>Linux 6.12.119 LTS</dd></div>
+        <div class="row"><dt>引导</dt><dd>BIOS · UEFI</dd></div>
+        <div class="row"><dt>根文件系统</dt><dd>squashfs + overlay</dd></div>
+      </dl>
+    </aside>
+  </section>
+
+  <section class="sec" id="file">
+    <div class="sec-head">
+      <h2>镜像信息</h2>
+      <p>FILE · INTEGRITY</p>
+    </div>
+    <div class="panel file-card">
+      <div class="file-line">
+        <span class="k">文件名</span>
+        <span class="v">QIUOS-0.1.5.iso</span>
+      </div>
+      <div class="file-line">
+        <span class="k">直接下载</span>
+        <span class="v dim" id="direct-link">—</span>
+        <button class="mini-copy" id="copy-direct" type="button">
+          <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <rect x="5.6" y="5.6" width="8" height="8" rx="2" stroke="currentColor" stroke-width="1.3"/>
+            <path d="M10.4 5.4V4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v4.4a2 2 0 0 0 2 2h1.4" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
+          </svg>
+          复制
+        </button>
+      </div>
+      <div class="file-line">
+        <span class="k">大小</span>
+        <span class="v dim">684 MB（717,576,192 字节）</span>
+      </div>
+      <div class="file-line">
+        <span class="k">SHA-256</span>
+        <span class="v" id="sha">59d484c649d000876b8333be53be2616eae59551b95b6dbb2f4304350a5cb40f</span>
+        <button class="mini-copy" id="copy-sha" type="button">
+          <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <rect x="5.6" y="5.6" width="8" height="8" rx="2" stroke="currentColor" stroke-width="1.3"/>
+            <path d="M10.4 5.4V4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v4.4a2 2 0 0 0 2 2h1.4" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
+          </svg>
+          复制
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="install">
+    <div class="sec-head">
+      <h2>写入与启动</h2>
+      <p>WRITE · BOOT</p>
+    </div>
+    <div class="steps">
+      <article class="panel step">
+        <span class="num">01</span>
+        <svg class="ic" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+          <rect x="6" y="2.5" width="8" height="15" rx="1.6" stroke="currentColor" stroke-width="1.3"/>
+          <path d="M8.4 15.2h3.2" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
+        </svg>
+        <h3>准备 U 盘</h3>
+        <p>至少 2 GB 的 U 盘，写入会清空全部数据。Windows 用 Rufus，macOS 或 Linux 用
+          <code>dd</code>。</p>
+      </article>
+      <article class="panel step">
+        <span class="num">02</span>
+        <svg class="ic" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+          <path d="M3 4.5h14v4H3z" stroke="currentColor" stroke-width="1.3"/>
+          <path d="M10 8.5v6M10 14.5l-2.4-2.4M10 14.5l2.4-2.4" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <h3>写入镜像</h3>
+        <p>Rufus 中选择该 ISO，分区类型 GPT，目标 UEFI 或 BIOS 均可。Linux 下用 dd：
+          <code class="block">sudo dd if=QIUOS-0.1.5.iso \
+  of=/dev/sdX bs=4M status=progress</code></p>
+      </article>
+      <article class="panel step">
+        <span class="num">03</span>
+        <svg class="ic" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+          <rect x="2.5" y="3.5" width="15" height="10" rx="1.6" stroke="currentColor" stroke-width="1.3"/>
+          <path d="M7 16.5h6M10 13.5v3" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
+        </svg>
+        <h3>从 U 盘启动</h3>
+        <p>开机按 <code>F12</code> / <code>F8</code> / <code>Esc</code> 选择 U 盘。首次启动会进入 OOBE，
+          创建账户并可选预装 Python、Java 等运行时。</p>
+      </article>
+    </div>
+  </section>
+
+  <section class="sec" id="verify">
+    <div class="sec-head">
+      <h2>校验与注意事项</h2>
+      <p>VERIFY · NOTES</p>
+    </div>
+    <div class="verify-grid">
+      <div class="panel term">
+        <div class="term-bar">
+          <span class="dot"></span><span class="dot"></span><span class="dot"></span>
+          <span>sha256</span>
+        </div>
+        <p class="code"><span class="p">$</span> sha256sum QIUOS-0.1.5.iso
+<span class="c">59d484c649d000876b8333be53be2616eae59551b9</span>
+<span class="c">5b6dbb2f4304350a5cb40f</span>
+
+<span class="p"># macOS</span>
+<span class="p">$</span> shasum -a 256 QIUOS-0.1.5.iso
+
+<span class="p"># Windows PowerShell</span>
+<span class="p">PS&gt;</span> Get-FileHash .\QIUOS-0.1.5.iso -Algorithm SHA256</p>
+      </div>
+      <div class="panel term">
+        <div class="term-bar">
+          <span class="dot"></span><span class="dot"></span><span class="dot"></span>
+          <span>notes</span>
+        </div>
+        <p class="code"><span class="c">·</span> Live 环境下根分区可写（overlay），
+  重启后改动不保留
+<span class="c">·</span> 安装程序支持手动分区与整盘安装
+<span class="c">·</span> 需要 64 位 x86 CPU、2 GB 内存、
+  8 GB 磁盘空间
+<span class="c">·</span> 若启动黑屏，在 GRUB 菜单按 e，
+  在 linux 行追加 nomodeset</p>
+        <details class="tips">
+          <summary>这个镜像里有什么</summary>
+          <ul>
+            <li>Linux 6.12.119 LTS 自编译内核与最小 initramfs</li>
+            <li>Ubuntu noble rootfs + squashfs + overlayfs 可写根</li>
+            <li>QIUOS 桌面：暗夜极简主题、全 SVG 图标、真实后端 qiuosd</li>
+            <li>QIU Safe 网关：防格机、防恶意脚本、危险命令二次确认</li>
+            <li>图形安装器、OOBE 预装面板、自研拼音输入法</li>
+          </ul>
+        </details>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap foot">
+    <span class="brand">
+      <svg viewBox="0 0 32 32" fill="none" aria-hidden="true">
+        <circle cx="16" cy="15" r="6.4" stroke="#9AC8FA" stroke-width="1.7"/>
+        <path d="M18.6 18.2L22 22" stroke="#9AC8FA" stroke-width="1.7" stroke-linecap="round"/>
+      </svg>
+      QIUOS
+    </span>
+    <span>QIU 科技 · QIUOS 0.1.5 · Linux 6.12.119 LTS</span>
+  </div>
+</footer>
+
+<div class="toast" id="toast">已复制到剪贴板</div>
+
+<script>
+(function () {
+  var FILE = 'QIUOS-0.1.5.iso';
+  var TOAST = document.getElementById('toast');
+
+  function directUrl() {
+    // 直链必须带上页面自身的查询参数（sharecode 是访问凭据，缺失会 403）
+    var u = new URL(FILE, location.href);
+    u.search = location.search;
+    return u.href;
+  }
+
+  function setLinks() {
+    var url = directUrl();
+    var dl = document.getElementById('dl-btn');
+    var nav = document.getElementById('nav-dl');
+    if (dl) dl.href = url;
+    if (nav) nav.href = url;
+    var label = document.getElementById('direct-link');
+    if (label) label.textContent = url;
+  }
+
+  function toast(msg) {
+    TOAST.textContent = msg;
+    TOAST.classList.add('show');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(function () { TOAST.classList.remove('show'); }, 1900);
+  }
+
+  function copy(text, okMsg) {
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(text).then(function () { toast(okMsg); }, function () { fallback(text, okMsg); });
+    } else {
+      fallback(text, okMsg);
+    }
+  }
+
+  function fallback(text, okMsg) {
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.cssText = 'position:fixed;top:-1000px;left:-1000px;opacity:0';
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); toast(okMsg); } catch (e) { toast('复制失败，请手动选择'); }
+    document.body.removeChild(ta);
+  }
+
+  document.getElementById('copy-btn').addEventListener('click', function () {
+    copy(directUrl(), '已复制下载直链');
+  });
+  document.getElementById('copy-direct').addEventListener('click', function () {
+    copy(directUrl(), '已复制下载直链');
+  });
+  document.getElementById('copy-sha').addEventListener('click', function () {
+    copy(document.getElementById('sha').textContent.trim(), '已复制 SHA-256');
+  });
+
+  setLinks();
+})();
+</script>
+</body>
+</html>

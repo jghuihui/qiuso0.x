@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>QEMU 虚拟机 · QIUOS · QIU 云</title>
+<meta name="theme-color" content="#05070B">
+<link rel="stylesheet" href="/assets/app.css">
+<link rel="stylesheet" href="/noVNC/app/styles/base.css">
+<style>
+  html, body { height: 100%; overflow: hidden; }
+  .vm-shell { display: flex; flex-direction: column; height: 100vh; background: #05070b; }
+  .vm-top {
+    height: 52px; flex: 0 0 52px; display: flex; align-items: center; gap: 14px;
+    padding: 0 16px; border-bottom: 1px solid var(--line); background: #080b11;
+  }
+  .vm-top .brand { font-size: 13px; }
+  .vm-top .sep { width: 1px; height: 14px; background: var(--line-2); }
+  .vm-status { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--fg-2); }
+  .vm-status .led { width: 6px; height: 6px; border-radius: 50%; background: var(--fg-3); }
+  .vm-status.running .led { background: var(--green); box-shadow: 0 0 0 3px rgba(127,201,166,.12); }
+  .vm-status.starting .led { background: var(--amber); }
+  .vm-status.error .led { background: var(--red); }
+  .vm-top .right { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+  .vm-meta { font-family: var(--mono); font-size: 11px; color: var(--fg-3); }
+  .vm-stage { flex: 1; position: relative; min-height: 0; background: #000; }
+  #screen { position: absolute; inset: 0; }
+  #screen canvas { display: block; }
+  .vm-overlay {
+    position: absolute; inset: 0; z-index: 10; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 18px; text-align: center;
+    background: rgba(5,7,11,.92); backdrop-filter: blur(8px); padding: 24px;
+  }
+  .vm-overlay.hidden { display: none; }
+  .vm-overlay h2 { margin: 0; font-size: 18px; font-weight: 500; }
+  .vm-overlay p { margin: 0; max-width: 560px; font-size: 13px; line-height: 1.8; color: var(--fg-2); }
+  .vm-overlay .steps { margin-top: 6px; font-size: 12px; color: var(--fg-3); font-family: var(--mono); }
+  .vm-bar {
+    height: 46px; flex: 0 0 46px; display: flex; align-items: center; gap: 8px;
+    padding: 0 16px; border-top: 1px solid var(--line); background: #080b11;
+  }
+  .vm-bar .hint { font-size: 11.5px; color: var(--fg-3); }
+  .vm-bar .right { margin-left: auto; display: flex; gap: 8px; }
+  .vm-alert {
+    position: absolute; left: 50%; top: 18px; transform: translateX(-50%); z-index: 20;
+    padding: 9px 14px; border: 1px solid rgba(240,139,139,.3); border-radius: 9px;
+    background: rgba(13,18,25,.95); color: #f0b3b3; font-size: 12px; display: none;
+  }
+  .vm-alert.show { display: block; }
+  @media (max-width: 700px) { .vm-meta, .vm-bar .hint { display: none; } }
+</style>
+</head>
+<body>
+<div class="vm-shell">
+  <div class="vm-top">
+    <a class="brand" href="/console">
+      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <rect x="1.2" y="1.2" width="21.6" height="21.6" rx="6" stroke="currentColor" stroke-width="1.3" opacity=".5"/>
+        <circle cx="12" cy="12" r="4.2" stroke="currentColor" stroke-width="1.5"/>
+        <circle cx="12" cy="12" r="1.1" fill="currentColor"/>
+      </svg>
+      <b>QIU 云</b>
+    </a>
+    <i class="sep"></i>
+    <span class="vm-status" id="vm-status"><i class="led"></i><span id="vm-status-text">检查中…</span></span>
+    <span class="vm-meta" id="vm-meta"></span>
+    <div class="right">
+      <button class="q-btn ghost sm" id="fullscreen">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M8 3H3v5M16 3h5v5M21 16v5h-5M3 16v5h5"/></svg>
+        全屏
+      </button>
+      <a class="q-btn ghost sm" href="/console">返回控制台</a>
+    </div>
+  </div>
+
+  <div class="vm-stage" id="stage">
+    <div id="screen"></div>
+    <div class="vm-alert" id="vm-alert"></div>
+    <div class="vm-overlay" id="overlay">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" style="width:38px;height:38px;color:var(--fg-3)">
+        <rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 20h8M12 17v3"/><path d="M8 9l3 2-3 2M13 13h3"/>
+      </svg>
+      <h2 id="overlay-title">准备启动虚拟机</h2>
+      <p id="overlay-text">正在初始化 QEMU…</p>
+      <div class="vm-overlay hidden" id="overlay-steps">内核加载 → squashfs 挂载 → Xorg → Chrome 桌面</div>
+      <button class="q-btn primary" id="overlay-action" style="display:none">启动虚拟机</button>
+    </div>
+  </div>
+
+  <div class="vm-bar">
+    <span class="hint">点击画面捕获键鼠 · Ctrl+Alt+Del 发送组合键 · 关闭页面不会关机</span>
+    <div class="right">
+      <button class="q-btn ghost sm" id="cad">Ctrl+Alt+Del</button>
+      <button class="q-btn danger sm" id="power">关机</button>
+    </div>
+  </div>
+</div>
+
+<script src="/noVNC/core/rfb.js"></script>
+<script src="/assets/vm.js"></script>
+</body>
+</html>

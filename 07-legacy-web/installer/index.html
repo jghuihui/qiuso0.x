@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>QIUOS 安装程序</title>
+<link rel="stylesheet" href="installer.css">
+</head>
+<body>
+<div class="installer">
+  <!-- 左侧品牌栏 -->
+  <aside class="brand-panel">
+    <div class="brand-logo">
+      <svg viewBox="0 0 48 48" width="48" height="48"><path d="M24 4L6 13v22l18 9 18-9V13L24 4zm0 6.2l11.2 5.6L24 21.4 12.8 15.8 24 10.2zM11 19.4l11 5.5v13.1L11 32.5V19.4zm26 0v13.1l-11 5.5V24.9l11-5.5z" fill="currentColor"/></svg>
+    </div>
+    <div class="brand-name">QIUOS</div>
+    <div class="brand-version">0.1.0-alpha</div>
+    <div class="brand-tagline">自制操作系统 · 安装程序</div>
+    <div class="brand-footer">
+      <svg viewBox="0 0 24 24" width="14" height="14"><path d="M12 2a10 10 0 100 20 10 10 0 000-20zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z" fill="currentColor"/></svg>
+      <span>QIU 科技</span>
+    </div>
+  </aside>
+
+  <!-- 右侧主内容 -->
+  <main class="main-panel">
+    <!-- 步骤指示 -->
+    <div class="steps" id="steps">
+      <div class="step active" data-step="1"><span class="step-num">1</span><span>磁盘</span></div>
+      <div class="step-line"></div>
+      <div class="step" data-step="2"><span class="step-num">2</span><span>分区</span></div>
+      <div class="step-line"></div>
+      <div class="step" data-step="3"><span class="step-num">3</span><span>账户</span></div>
+      <div class="step-line"></div>
+      <div class="step" data-step="4"><span class="step-num">4</span><span>安装</span></div>
+    </div>
+
+    <!-- 步骤1: 选择磁盘 -->
+    <section class="step-content active" id="content-1">
+      <h1>选择安装磁盘</h1>
+      <p class="subtitle">请选择用于安装 QIUOS 的磁盘。所有数据将被清除。</p>
+      <div class="disk-list" id="disk-list">
+        <div class="loading"><svg viewBox="0 0 24 24" width="20" height="20" class="spin"><path d="M12 2a10 10 0 019 14.5l-1.8-.8A8 8 0 1012 4V2z" fill="currentColor"/></svg> 正在扫描磁盘...</div>
+      </div>
+      <div class="warning-box">
+        <svg viewBox="0 0 24 24" width="18" height="18"><path d="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z" fill="currentColor"/></svg>
+        <span>安装会不可逆地清除目标磁盘上的所有数据，请务必确认选择正确。</span>
+      </div>
+    </section>
+
+    <!-- 步骤2: 分区方案 -->
+    <section class="step-content" id="content-2">
+      <h1>分区方案</h1>
+      <p class="subtitle">选择 QIUOS 的磁盘分区方式。</p>
+      <div class="option-group">
+        <label class="option-card selected">
+          <input type="radio" name="partition" value="erase" checked>
+          <div class="option-icon"><svg viewBox="0 0 24 24" width="24" height="24"><path d="M3 3h18v4H3V3zm0 6h18v4H3V9zm0 6h18v6H3v-6zm2 2v2h4v-2H5z" fill="currentColor"/></svg></div>
+          <div class="option-text"><b>清除磁盘并自动分区</b><span>删除所有分区，创建 EFI(512M) + 根分区。适合全新安装。</span></div>
+        </label>
+        <label class="option-card">
+          <input type="radio" name="partition" value="manual">
+          <div class="option-icon"><svg viewBox="0 0 24 24" width="24" height="24"><path d="M3 3h8v8H3V3zm10 0h8v8h-8V3zM3 13h8v8H3v-8zm10 0h8v8h-8v-8z" fill="currentColor"/></svg></div>
+          <div class="option-text"><b>手动分区</b><span>自定义分区布局（高级用户）。</span></div>
+        </label>
+      </div>
+      <div class="partition-preview" id="partition-preview">
+        <div class="part-bar efi"><span>EFI 系统分区</span><small>512 MB · FAT32</small></div>
+        <div class="part-bar root"><span>根分区 /</span><small>剩余全部空间 · ext4</small></div>
+      </div>
+    </section>
+
+    <!-- 步骤3: 账户设置 -->
+    <section class="step-content" id="content-3">
+      <h1>创建用户账户</h1>
+      <p class="subtitle">设置 QIUOS 的主机名与首个用户。</p>
+      <div class="form-group">
+        <label>主机名</label>
+        <input type="text" id="hostname" value="qiuos" placeholder="例如 qiuos">
+      </div>
+      <div class="form-group">
+        <label>用户名</label>
+        <input type="text" id="username" value="qiu" placeholder="例如 qiu">
+      </div>
+      <div class="form-group">
+        <label>密码</label>
+        <input type="password" id="password" value="qiuos" placeholder="设置登录密码">
+      </div>
+      <div class="form-group">
+        <label>确认密码</label>
+        <input type="password" id="password2" value="qiuos" placeholder="再次输入密码">
+      </div>
+    </section>
+
+    <!-- 步骤4: 安装进度 -->
+    <section class="step-content" id="content-4">
+      <h1>正在安装 QIUOS</h1>
+      <p class="subtitle">请稍候，正在将系统写入目标磁盘。</p>
+      <div class="progress-wrap">
+        <div class="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>
+        <div class="progress-text"><span id="progress-phase">准备中</span><span id="progress-percent">0%</span></div>
+      </div>
+      <div class="install-log" id="install-log"></div>
+      <div class="done-box hidden" id="done-box">
+        <svg viewBox="0 0 24 24" width="32" height="32"><path d="M9 16.2L4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4L9 16.2z" fill="currentColor"/></svg>
+        <div><b>安装完成</b><p>QIUOS 已安装成功，可以重启进入系统。</p></div>
+      </div>
+    </section>
+
+    <!-- 底部导航 -->
+    <div class="nav-bar">
+      <button class="btn btn-ghost" id="btn-back" disabled>
+        <svg viewBox="0 0 24 24" width="16" height="16"><path d="M15.4 7.4L14 6l-6 6 6 6 1.4-1.4L10.8 12l4.6-4.6z" fill="currentColor"/></svg>
+        上一步
+      </button>
+      <div class="nav-spacer"></div>
+      <div class="dry-run-badge" id="dry-run-badge">演练模式</div>
+      <button class="btn btn-primary" id="btn-next">
+        下一步
+        <svg viewBox="0 0 24 24" width="16" height="16"><path d="M8.6 7.4L10 6l6 6-6 6-1.4-1.4L13.2 12 8.6 7.4z" fill="currentColor"/></svg>
+      </button>
+    </div>
+  </main>
+</div>
+<script src="installer.js"></script>
+</body>
+</html>

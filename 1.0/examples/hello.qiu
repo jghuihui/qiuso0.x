@@ -1,0 +1,17 @@
+// ============================================================
+//  hello.qiu —— 第一个 QIU++ 程序
+//  C 后端:   qiuc run examples/hello.qiu
+//  原生 x64: qiuc run examples/hello.qiu --arch x64
+//  原生 x86: qiuc run examples/hello.qiu --arch x86
+// ============================================================
+
+print("你好，QIU++！");
+print("");
+
+let name = "世界";
+let version = 1;
+
+print("你好," + name + "！");
+print("编译器版本", version);
+print("1 + 2 * 3 =", 1 + 2 * 3);
+print("这是一门会编译成原生 exe 的语言。");

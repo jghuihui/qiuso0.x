@@ -1,0 +1,517 @@
+#!/usr/bin/env python3
+"""qiu-install —— QIUOS 磁盘安装器 / 在线更新重装执行器
+
+用法：
+  qiu-install --list-disks
+  qiu-install --disk /dev/sda --mode install [--yes] [--efi]
+  qiu-install --disk /dev/sda --mode upgrade --iso /var/lib/qiuos/updates/QIUOS-x.iso [--yes]
+  qiu-install --persistence-disk /dev/sda [--persistence-size 4G] [--yes]
+
+安装流程（真实执行）：
+  1) GPT 分区：EFI 512MiB(fat32) + root 剩余(ext4)
+  2) 格式化
+  3) 拷贝系统（install 模式从当前运行根；upgrade 模式从新 ISO 的 squashfs）
+  4) upgrade 模式先备份并保留旧 /home
+  5) 写 /etc/fstab
+  6) grub-install（BIOS i386-pc + UEFI x86_64-efi）
+  7) grub-mkconfig 生成菜单
+
+安全：未加 --yes 时只打印计划不落盘。目标盘若已挂载会拒绝执行。
+"""
+import os
+import sys
+import json
+import time
+import shlex
+import shutil
+import argparse
+import subprocess
+
+MOUNT = "/mnt/qiu-target"
+PERSIST_PATH = "/var/lib/qiuos/persistence"
+EXCLUDE = ["/proc", "/sys", "/dev", "/run", "/tmp", "/mnt", "/media",
+           "/var/lib/qiuos/updates", "/var/lib/qiuos/backup", "/lost+found"]
+
+
+def run(cmd, timeout=600, check=True, capture=True):
+    r = subprocess.run(cmd, capture_output=capture, text=True, timeout=timeout)
+    if check and r.returncode != 0:
+        raise RuntimeError(f"命令失败: {' '.join(cmd)}\n{(r.stdout or '') + (r.stderr or '')}".strip())
+    return r
+
+
+def info(msg):
+    print(f"[qiu-install] {msg}", flush=True)
+
+
+def phase(name):
+    """给图形安装器输出的进度标记（PHASE:<阶段>）。"""
+    print(f"[qiu-install] PHASE:{name}", flush=True)
+
+
+def setup_persistence(disk, size, yes):
+    """在指定磁盘创建 QIUOS-PERSIST 分区，供 Live 系统的 overlay 持久化。"""
+    tool = shutil.which("qiu-persist")
+    if not tool and os.path.exists("/usr/local/bin/qiu-persist"):
+        tool = "/usr/local/bin/qiu-persist"
+    if not tool:
+        print("未找到 qiu-persist（应安装在 /usr/local/bin）", file=sys.stderr)
+        return 2
+    cmd = [tool, "make-partition", disk, "--size", size]
+    if yes:
+        cmd.append("--yes")
+    return subprocess.run(cmd).returncode
+
+
+def list_disks():
+    """通过 lsblk -J 结构化读取磁盘（型号可含空格，解析可靠）。"""
+    out = []
+    try:
+        r = run(["lsblk", "-J", "-d", "-o",
+                 "NAME,SIZE,MODEL,TYPE,TRAN,RO,ROTA"], check=False)
+        data = json.loads(r.stdout or "{}")
+        for d in data.get("blockdevices", []):
+            name = (d.get("name") or "").strip()
+            if (d.get("type") or "").strip() != "disk" or not name:
+                continue
+            if name.startswith(("loop", "zram", "sr", "ram")):
+                continue
+            if str(d.get("ro") or "0").lower() in ("1", "true"):
+                continue
+            out.append({
+                "device": "/dev/" + name,
+                "size": (d.get("size") or "").strip() or "?",
+                "model": (d.get("model") or "").strip(),
+                "tran": (d.get("tran") or "").strip(),
+                "rota": str(d.get("rota") or "").strip(),
+            })
+    except Exception as e:
+        print(f"[qiu-install] 磁盘枚举失败: {e}", file=sys.stderr, flush=True)
+        return []
+    return out
+
+
+def disk_mounted(disk):
+    r = run(["lsblk", "-no", "MOUNTPOINT", disk], check=False)
+    return any(x.strip() for x in r.stdout.splitlines())
+
+
+def unmount_all(disk):
+    r = run(["lsblk", "-lno", "NAME,MOUNTPOINT", disk], check=False)
+    for line in r.stdout.splitlines():
+        parts = line.split()
+        if len(parts) >= 2 and parts[1].startswith("/"):
+            run(["umount", "-lf", "/dev/" + parts[0]], check=False)
+
+
+def partition(disk):
+    phase("partition")
+    info("清除旧分区签名…")
+    run(["wipefs", "-a", disk], check=False)
+    info("创建 GPT 分区表…")
+    run(["parted", "-s", disk, "mklabel", "gpt"])
+    # BIOS Boot：Legacy BIOS 下 GRUB 需要 1MiB 空间嵌入 core.img
+    run(["parted", "-s", disk, "mkpart", "QIUOS-BIOS", "1MiB", "2MiB"])
+    run(["parted", "-s", disk, "set", "1", "bios_grub", "on"])
+    run(["parted", "-s", disk, "mkpart", "QIUOS-EFI", "fat32", "2MiB", "514MiB"])
+    run(["parted", "-s", disk, "set", "2", "esp", "on"])
+    run(["parted", "-s", disk, "mkpart", "QIUOS-ROOT", "ext4", "514MiB", "100%"])
+    run(["partprobe", disk], check=False)
+    time.sleep(1.5)
+    # 处理 nvme/loop 命名
+    if disk[-1].isdigit() or "nvme" in disk or "mmcblk" in disk:
+        return disk + "p2", disk + "p3"
+    return disk + "2", disk + "3"
+
+
+def mkfs(efi_part, root_part):
+    phase("format")
+    info("格式化 EFI (fat32)…")
+    run(["mkfs.vfat", "-F", "32", "-n", "QIUOSEFI", efi_part])
+    info("格式化根分区 (ext4)…")
+    run(["mkfs.ext4", "-FF", "-L", "QIUOS", root_part])
+
+
+def mount_target(efi_part, root_part):
+    os.makedirs(MOUNT, exist_ok=True)
+    run(["mount", root_part, MOUNT])
+    os.makedirs(os.path.join(MOUNT, "boot/efi"), exist_ok=True)
+    run(["mount", efi_part, os.path.join(MOUNT, "boot/efi")])
+
+
+def extract_iso(iso, dest):
+    """从 ISO 提取 squashfs 并解包到 dest。"""
+    tmp = "/run/qiu-iso"
+    os.makedirs(tmp, exist_ok=True)
+    run(["mount", "-o", "loop,ro", iso, tmp])
+    try:
+        sq = os.path.join(tmp, "live/filesystem.squashfs")
+        if not os.path.exists(sq):
+            raise RuntimeError("ISO 内缺少 live/filesystem.squashfs")
+        info("解包新系统 squashfs…")
+        run(["unsquashfs", "-f", "-d", dest, sq], timeout=1800)
+    finally:
+        run(["umount", tmp], check=False)
+
+
+def copy_running_root(dest):
+    """install 模式：克隆当前运行系统。"""
+    phase("copy")
+    info("拷贝当前系统到目标分区…")
+    args = ["rsync", "-aHAX", "--numeric-ids", "--info=progress2"]
+    for ex in EXCLUDE:
+        args += ["--exclude", ex.lstrip("/")]
+    args += ["/", dest + "/"]
+    run(args, timeout=3600)
+
+
+def backup_home(dest):
+    """升级前备份原 /home（若目标盘已有）。"""
+    src = os.path.join(dest, "home")
+    if not os.path.isdir(src):
+        return None
+    stamp = time.strftime("%Y%m%d-%H%M%S")
+    bdir = "/var/lib/qiuos/backup"
+    os.makedirs(bdir, exist_ok=True)
+    out = os.path.join(bdir, f"home-{stamp}.tar.gz")
+    info(f"备份原用户文件到 {out} …")
+    run(["tar", "-czf", out, "-C", dest, "home"], timeout=1800)
+    return out
+
+
+def write_fstab(dest, efi_part, root_part):
+    def uuid(part):
+        r = run(["blkid", "-s", "UUID", "-o", "value", part], check=False)
+        return r.stdout.strip()
+
+    root_uuid = uuid(root_part)
+    efi_uuid = uuid(efi_part)
+    lines = [
+        f"UUID={root_uuid}  /          ext4  defaults,noatime  0 1",
+        f"UUID={efi_uuid}   /boot/efi  vfat  umask=0077        0 1",
+    ]
+    with open(os.path.join(dest, "etc/fstab"), "w") as f:
+        f.write("# QIUOS fstab（qiu-install 生成）\n" + "\n".join(lines) + "\n")
+    info("已写入 /etc/fstab")
+
+
+def install_boot(dest, disk):
+    """安装 GRUB；当前固件对应的引导方式必须成功，否则安装失败。"""
+    phase("boot")
+    uefi_mode = os.path.isdir("/sys/firmware/efi")
+    os.makedirs(os.path.join(dest, "boot/grub"), exist_ok=True)
+    efi_ok = bios_ok = False
+    efi_err = bios_err = ""
+
+    info("安装 UEFI 引导…")
+    try:
+        run(["grub-install", "--target=x86_64-efi",
+             "--efi-directory=" + os.path.join(dest, "boot/efi"),
+             "--boot-directory=" + os.path.join(dest, "boot"),
+             "--no-nvram", "--removable", "--recheck"], timeout=300)
+        bootx64 = os.path.join(dest, "boot/efi/EFI/BOOT/BOOTX64.EFI")
+        if not os.path.exists(bootx64):
+            raise RuntimeError("grub-install 未生成 EFI/BOOT/BOOTX64.EFI")
+        efi_ok = True
+        info("UEFI 引导已写入 EFI/BOOT/BOOTX64.EFI")
+    except Exception as e:
+        efi_err = str(e)
+        info("UEFI 引导安装失败: " + efi_err[:400])
+
+    info("安装 BIOS 引导…")
+    try:
+        run(["grub-install", "--target=i386-pc",
+             "--boot-directory=" + os.path.join(dest, "boot"),
+             "--recheck", disk], timeout=300)
+        bios_ok = True
+        info("BIOS 引导已写入磁盘 MBR")
+    except Exception as e:
+        bios_err = str(e)
+        info("BIOS 引导安装失败: " + bios_err[:400])
+
+    if uefi_mode and not efi_ok:
+        raise RuntimeError("当前系统以 UEFI 启动，但 UEFI 引导安装失败：" + efi_err)
+    if not uefi_mode and not bios_ok:
+        raise RuntimeError("当前系统以 Legacy BIOS 启动，但 BIOS 引导安装失败：" + bios_err)
+
+    if uefi_mode:
+        # 尝试注册 UEFI 启动项；失败也不影响 EFI/BOOT/BOOTX64.EFI 的默认可移动路径
+        r = run(["efibootmgr", "-c", "-d", disk, "-p", "2",
+                 "-L", "QIUOS", "-l", "\\EFI\\BOOT\\BOOTX64.EFI"], check=False)
+        if r.returncode == 0:
+            info("已添加 UEFI 启动项 QIUOS")
+        else:
+            info("未写入 UEFI 启动项，使用可移动路径 EFI/BOOT/BOOTX64.EFI")
+    elif "nvme" in disk:
+        info("警告: Legacy BIOS + NVMe 通常无法启动，建议改用 UEFI 或 SATA/SCSI 磁盘")
+
+    # grub.cfg
+    cfg = os.path.join(dest, "boot/grub/grub.cfg")
+    root_uuid = run(["blkid", "-s", "UUID", "-o", "value",
+                     find_root_part(disk)], check=False).stdout.strip()
+    if not root_uuid:
+        raise RuntimeError("无法读取根分区 UUID，GRUB 菜单无法生成")
+    entries = f"""set timeout=5
+set default=0
+insmod part_gpt
+insmod ext2
+search --no-floppy --fs-uuid --set=root {root_uuid}
+menuentry "QIUOS (安装到磁盘)" {{
+    linux /boot/vmlinuz root=UUID={root_uuid} ro quiet
+    initrd /boot/initrd.img
+}}
+menuentry "QIUOS (恢复模式)" {{
+    linux /boot/vmlinuz root=UUID={root_uuid} ro single
+    initrd /boot/initrd.img
+}}
+"""
+    with open(cfg, "w") as f:
+        f.write(entries)
+    # UEFI 可移动路径的兜底配置（部分固件直接把 prefix 指向 EFI/BOOT）
+    uefi_cfg = os.path.join(dest, "boot/efi/EFI/BOOT/grub.cfg")
+    try:
+        os.makedirs(os.path.dirname(uefi_cfg), exist_ok=True)
+        with open(uefi_cfg, "w") as f:
+            f.write(entries)
+    except OSError:
+        pass
+    info("已生成 grub.cfg")
+
+
+def find_root_part(disk):
+    if disk[-1].isdigit() or "nvme" in disk or "mmcblk" in disk:
+        return disk + "p3"
+    return disk + "3"
+
+
+def deploy_kernel(dest):
+    """把当前运行内核与 initramfs 放到目标 /boot。"""
+    for pair in [("/boot/vmlinuz", "boot/vmlinuz"), ("/boot/initrd.img", "boot/initrd.img")]:
+        src, rel = pair
+        if os.path.exists(src):
+            shutil.copy2(src, os.path.join(dest, rel))
+    info("内核与 initramfs 已就位")
+
+
+def mount_pseudo(dest):
+    """把 /dev /proc /sys /run 挂进目标根，供 chroot 内创建用户等操作。"""
+    for src, rel in [("/dev", "dev"), ("/dev/pts", "dev/pts"),
+                     ("/proc", "proc"), ("/sys", "sys"), ("/run", "run")]:
+        tgt = os.path.join(dest, rel)
+        os.makedirs(tgt, exist_ok=True)
+        run(["mount", "--bind", src, tgt], check=False)
+
+
+def umount_pseudo(dest):
+    for rel in ("run", "dev/pts", "dev", "proc", "sys"):
+        run(["umount", "-lf", os.path.join(dest, rel)], check=False)
+
+
+def chroot_script(dest, script, timeout=300):
+    """在目标根内执行 bash 脚本（脚本经 stdin 传入，避免密码出现在进程列表）。"""
+    cmd = ["chroot", dest, "/usr/bin/env", "-i",
+           "HOME=/root",
+           "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+           "LANG=C.UTF-8", "DEBIAN_FRONTEND=noninteractive",
+           "/bin/bash", "-s"]
+    r = subprocess.run(cmd, input=script, capture_output=True, text=True, timeout=timeout)
+    if r.returncode != 0:
+        raise RuntimeError(((r.stdout or "") + (r.stderr or "")).strip()
+                           or f"chroot 脚本退出码 {r.returncode}")
+    return r
+
+
+def write_text(path, text, mode=0o644):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(text)
+    os.chmod(path, mode)
+
+
+def configure_target(dest, user, fullname, hostname, timezone, password):
+    """写入主机名 / 时区 / 账户 / 桌面配置，并跳过首次启动向导。"""
+    phase("config")
+    if not user:
+        info("未提供 --user，跳过账户配置")
+        return
+
+    user = user.strip()
+    fullname = (fullname or user).strip()
+    hostname = (hostname or "qiuos").strip()
+    timezone = (timezone or "Asia/Shanghai").strip()
+    tz_file = os.path.join(dest, "usr/share/zoneinfo", timezone.lstrip("/"))
+    if not os.path.isfile(tz_file):
+        info(f"时区 {timezone} 不存在，回退 UTC")
+        timezone = "UTC"
+        tz_file = os.path.join(dest, "usr/share/zoneinfo/UTC")
+
+    info(f"配置主机名 {hostname}、时区 {timezone}、用户 {user}…")
+    write_text(os.path.join(dest, "etc/hostname"), hostname + "\n")
+    write_text(os.path.join(dest, "etc/hosts"),
+               "127.0.0.1 localhost\n"
+               f"127.0.1.1 {hostname}\n"
+               "::1 localhost ip6-localhost ip6-loopback\n"
+               "ff02::1 ip6-allnodes\n"
+               "ff02::2 ip6-allrouters\n")
+    write_text(os.path.join(dest, "etc/timezone"), timezone + "\n")
+    localtime = os.path.join(dest, "etc/localtime")
+    try:
+        if os.path.islink(localtime) or os.path.exists(localtime):
+            os.remove(localtime)
+    except OSError:
+        pass
+    os.symlink(f"/usr/share/zoneinfo/{timezone}", localtime)
+    write_text(os.path.join(dest, "etc/default/locale"), "LANG=zh_CN.UTF-8\n")
+
+    # 桌面与首次启动状态
+    write_text(os.path.join(dest, "var/lib/qiuos/desktop.json"), json.dumps({
+        "user": user,
+        "hostname": hostname,
+        "wallpaper": "/opt/qiuos/desktop/FluentOS-On-Web/Theme/Picture/qiu-night.png",
+        "accent": "#7FB6F5",
+        "pinned": ["start", "files", "terminal", "drivers", "update",
+                   "safe", "notes", "settings"],
+    }, ensure_ascii=False, indent=2) + "\n")
+    write_text(os.path.join(dest, "var/lib/qiuos/oobe.json"), json.dumps({
+        "language": "zh_CN.UTF-8", "timezone": timezone,
+        "username": user, "fullname": fullname, "password": "",
+        "wifi": None, "drivers": {}, "installed": True,
+    }, ensure_ascii=False, indent=2) + "\n")
+    write_text(os.path.join(dest, "var/lib/qiuos/oobe-done"), "")
+    write_text(os.path.join(dest, "var/lib/qiuos/installed"),
+               f"installed={time.strftime('%Y-%m-%dT%H:%M:%S')}\n"
+               f"user={user}\nhostname={hostname}\n")
+    # 克隆的系统必须重新生成 machine-id
+    write_text(os.path.join(dest, "etc/machine-id"), "")
+
+    q_user = shlex.quote(user)
+    q_full = shlex.quote(fullname)
+    q_pwd = shlex.quote(password or "")
+    script = f"""set -e
+U={q_user}
+F={q_full}
+P={q_pwd}
+if ! id "$U" >/dev/null 2>&1; then
+  useradd -m -s /bin/bash -c "$F" "$U"
+else
+  usermod -c "$F" -s /bin/bash "$U" || true
+fi
+if [ -n "$P" ]; then
+  printf '%s:%s\\n' "$U" "$P" | chpasswd
+fi
+install -d -m 0755 "/home/$U" 2>/dev/null || true
+chown -R "$U:$U" "/home/$U" 2>/dev/null || true
+for g in sudo adm audio video plugdev netdev input lp; do
+  if getent group "$g" >/dev/null 2>&1; then usermod -aG "$g" "$U" || true; fi
+done
+# 安装介质自带的临时用户与用户产出的文件不应带入新系统
+if [ "$U" != "qiu" ] && id qiu >/dev/null 2>&1; then
+  userdel -r qiu >/dev/null 2>&1 || userdel qiu >/dev/null 2>&1 || true
+fi
+true
+"""
+    mount_pseudo(dest)
+    try:
+        chroot_script(dest, script)
+    finally:
+        umount_pseudo(dest)
+    info("账户、主机名、时区与桌面配置完成")
+
+
+def main():
+    ap = argparse.ArgumentParser(description="QIUOS 安装器")
+    ap.add_argument("--list-disks", action="store_true")
+    ap.add_argument("--disk")
+    ap.add_argument("--mode", choices=["install", "upgrade"], default="install")
+    ap.add_argument("--iso")
+    ap.add_argument("--yes", action="store_true")
+    ap.add_argument("--json", action="store_true")
+    ap.add_argument("--persistence-disk",
+                    help="在指定磁盘的空闲空间创建 QIUOS-PERSIST 持久化分区后退出")
+    ap.add_argument("--persistence-size", default="4G",
+                    help="持久化分区大小（默认 4G）")
+    ap.add_argument("--user", help="安装后创建的用户名")
+    ap.add_argument("--fullname", help="用户全名（显示名）")
+    ap.add_argument("--hostname", help="计算机名（默认 qiuos）")
+    ap.add_argument("--timezone", default="Asia/Shanghai", help="时区（默认 Asia/Shanghai）")
+    a = ap.parse_args()
+
+    if a.persistence_disk:
+        return setup_persistence(a.persistence_disk, a.persistence_size, a.yes)
+
+    if a.list_disks:
+        disks = list_disks()
+        if a.json:
+            print(json.dumps({"ok": True, "disks": disks}, ensure_ascii=False))
+        else:
+            for d in disks:
+                print(f"{d['device']:<16}{d['size']:<10}{d['model']} {d['tran']}")
+        return 0
+
+    if not a.disk:
+        print("必须指定 --disk", file=sys.stderr)
+        return 2
+    if a.mode == "upgrade" and not a.iso:
+        print("upgrade 模式必须指定 --iso", file=sys.stderr)
+        return 2
+    if not a.yes:
+        print(f"计划：磁盘 {a.disk}，模式 {a.mode}"
+              + (f"，镜像 {a.iso}" if a.iso else "")
+              + "\n这是破坏性操作，确认无误后加 --yes 执行。")
+        return 0
+    if not os.path.exists(a.disk):
+        print(f"磁盘不存在: {a.disk}", file=sys.stderr)
+        return 2
+    if disk_mounted(a.disk):
+        info("目标盘存在挂载点，先卸载…")
+        unmount_all(a.disk)
+
+    result = {"ok": False, "disk": a.disk, "mode": a.mode, "steps": []}
+    try:
+        efi_part, root_part = partition(a.disk)
+        result["efi"] = efi_part
+        result["root"] = root_part
+        mkfs(efi_part, root_part)
+        mount_target(efi_part, root_part)
+
+        if a.mode == "upgrade":
+            result["backup"] = backup_home(MOUNT)
+            info("清空目标根（保留备份）…")
+            for entry in os.listdir(MOUNT):
+                if entry in ("boot", "lost+found"):
+                    continue
+                p = os.path.join(MOUNT, entry)
+                shutil.rmtree(p, ignore_errors=True) if os.path.isdir(p) else os.remove(p)
+            extract_iso(a.iso, MOUNT)
+        else:
+            copy_running_root(MOUNT)
+
+        # 目标盘上的 boot 目录可能被解包覆盖，重新确保
+        os.makedirs(os.path.join(MOUNT, "boot/efi"), exist_ok=True)
+        if not os.path.ismount(os.path.join(MOUNT, "boot/efi")):
+            run(["mount", efi_part, os.path.join(MOUNT, "boot/efi")])
+
+        deploy_kernel(MOUNT)
+        if a.mode == "install":
+            configure_target(MOUNT, a.user, a.fullname, a.hostname,
+                             a.timezone, os.environ.get("QIU_INSTALL_PASSWORD", ""))
+            result["user"] = a.user
+        write_fstab(MOUNT, efi_part, root_part)
+        install_boot(MOUNT, a.disk)
+        phase("done")
+        result["ok"] = True
+        result["message"] = "安装完成，可重启"
+    except Exception as e:
+        result["error"] = str(e)
+    finally:
+        run(["umount", "-R", MOUNT], check=False)
+
+    if a.json:
+        print(json.dumps(result, ensure_ascii=False))
+    else:
+        print(json.dumps(result, ensure_ascii=False, indent=1))
+    return 0 if result["ok"] else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

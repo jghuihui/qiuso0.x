@@ -1,0 +1,25 @@
+/* QIU IME 输入法 - 暗色科技感 / 液态玻璃 / 纯色无渐变 */
+.qiuime-panel{
+  position:absolute;z-index:10000;min-width:420px;
+  background:rgba(15,23,38,.96);backdrop-filter:blur(16px);
+  border:1px solid #2a3d5c;border-radius:12px;
+  box-shadow:0 16px 48px rgba(0,0,0,.6);
+  padding:10px;font-family:"Segoe UI","PingFang SC",sans-serif;color:#e6edf8;
+}
+.qiuime-panel.hidden{display:none}
+.qiuime-pinyin{
+  font-size:13px;color:#4da3ff;font-family:monospace;
+  padding:4px 8px 8px;border-bottom:1px solid #1e2c44;margin-bottom:8px;letter-spacing:2px;
+}
+.qiuime-candidates{display:flex;flex-wrap:wrap;gap:4px}
+.qiuime-cand{
+  display:flex;align-items:center;gap:6px;
+  background:transparent;border:1px solid transparent;border-radius:8px;
+  color:#e6edf8;font-size:17px;padding:7px 11px;cursor:pointer;transition:all .12s;
+}
+.qiuime-cand:hover,.qiuime-cand:first-child{border-color:#4da3ff;background:rgba(77,163,255,.1);color:#fff}
+.qiuime-num{font-size:11px;color:#8899b3;font-family:monospace}
+.qiuime-hint{
+  font-size:11px;color:#66788f;margin-top:8px;padding-top:8px;border-top:1px solid #1e2c44;
+}
+@media(max-width:520px){.qiuime-panel{min-width:min(420px,92vw)}}

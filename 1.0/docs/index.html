@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>QIU++ · 一门自己写的编程语言</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --bg: #080b12;
+    --panel: rgba(255, 255, 255, 0.035);
+    --panel-hover: rgba(255, 255, 255, 0.055);
+    --line: rgba(255, 255, 255, 0.09);
+    --accent: #38bdf8;
+    --accent-dim: #0ea5e9;
+    --text: #e6edf6;
+    --muted: #7387a0;
+    --green: #4ade80;
+    --code-bg: #0b1018;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 28px; }
+
+  /* ---------- 背景网格 ---------- */
+  .grid-bg {
+    position: fixed; inset: 0; z-index: -1;
+    background-image:
+      linear-gradient(rgba(56,189,248,0.045) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(56,189,248,0.045) 1px, transparent 1px);
+    background-size: 48px 48px;
+    mask-image: radial-gradient(ellipse 80% 50% at 50% 0%, #000 40%, transparent 100%);
+    -webkit-mask-image: radial-gradient(ellipse 80% 50% at 50% 0%, #000 40%, transparent 100%);
+  }
+
+  /* ---------- 顶栏 ---------- */
+  header {
+    position: sticky; top: 0; z-index: 50;
+    background: rgba(8, 11, 18, 0.72);
+    backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+    border-bottom: 1px solid var(--line);
+  }
+  .nav {
+    display: flex; align-items: center; justify-content: space-between;
+    height: 62px;
+  }
+  .brand { display: flex; align-items: center; gap: 11px; font-weight: 650; letter-spacing: .3px; }
+  .logo {
+    width: 30px; height: 30px; border-radius: 8px;
+    background: #0d1520; border: 1px solid rgba(56,189,248,0.42);
+    display: grid; place-items: center;
+    box-shadow: 0 0 18px rgba(56,189,248,0.18);
+  }
+  .logo svg { width: 17px; height: 17px; }
+  .brand span { font-size: 16px; }
+  .brand em { font-style: normal; color: var(--accent); }
+  .nav-links { display: flex; gap: 26px; font-size: 13.5px; color: var(--muted); }
+  .nav-links a { color: inherit; text-decoration: none; transition: color .2s; }
+  .nav-links a:hover { color: var(--accent); }
+  @media (max-width: 720px) { .nav-links { display: none; } }
+
+  /* ---------- Hero ---------- */
+  .hero { padding: 96px 0 72px; text-align: center; }
+  .badge {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 6px 14px; font-size: 12.5px; color: var(--accent);
+    background: rgba(56,189,248,0.08);
+    border: 1px solid rgba(56,189,248,0.24);
+    border-radius: 999px; margin-bottom: 26px;
+    font-family: Consolas, monospace; letter-spacing: .4px;
+  }
+  .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); box-shadow: 0 0 8px var(--green); }
+
+  h1 {
+    font-size: clamp(42px, 7vw, 76px);
+    font-weight: 700; letter-spacing: -2px; line-height: 1.06;
+    margin-bottom: 22px;
+  }
+  h1 .plus { color: var(--accent); }
+  .sub {
+    font-size: clamp(15px, 2vw, 18px); color: var(--muted);
+    max-width: 620px; margin: 0 auto 38px;
+  }
+  .sub b { color: var(--text); font-weight: 550; }
+
+  .cta { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 9px;
+    padding: 12px 24px; border-radius: 11px; font-size: 14.5px;
+    text-decoration: none; transition: all .18s; border: 1px solid transparent;
+  }
+  .btn-primary {
+    background: var(--accent); color: #04121c; font-weight: 650;
+  }
+  .btn-primary:hover { background: #5cc9fa; transform: translateY(-1px); }
+  .btn-ghost {
+    background: var(--panel); color: var(--text); border-color: var(--line);
+    font-family: Consolas, monospace; font-size: 13.5px;
+  }
+  .btn-ghost:hover { background: var(--panel-hover); border-color: rgba(56,189,248,0.3); }
+
+  /* ---------- 卡片 ---------- */
+  section { padding: 60px 0; }
+  .sec-head { margin-bottom: 34px; }
+  .sec-head h2 {
+    font-size: 25px; font-weight: 640; letter-spacing: -.4px;
+    display: flex; align-items: center; gap: 11px;
+  }
+  .sec-head h2 svg { width: 20px; height: 20px; color: var(--accent); }
+  .sec-head p { color: var(--muted); font-size: 14.5px; margin-top: 7px; }
+
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 14px; padding: 24px;
+    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    transition: all .22s;
+  }
+  .card:hover {
+    background: var(--panel-hover);
+    border-color: rgba(56,189,248,0.28);
+    transform: translateY(-2px);
+  }
+  .card .ico {
+    width: 36px; height: 36px; border-radius: 9px;
+    background: rgba(56,189,248,0.1); border: 1px solid rgba(56,189,248,0.2);
+    display: grid; place-items: center; margin-bottom: 15px;
+  }
+  .card .ico svg { width: 18px; height: 18px; color: var(--accent); }
+  .card h3 { font-size: 15.5px; font-weight: 600; margin-bottom: 7px; }
+  .card p { font-size: 13.5px; color: var(--muted); line-height: 1.6; }
+
+  /* ---------- 代码 ---------- */
+  .code-panel {
+    background: var(--code-bg);
+    border: 1px solid var(--line);
+    border-radius: 14px; overflow: hidden;
+    box-shadow: 0 22px 60px rgba(0,0,0,0.5);
+  }
+  .code-bar {
+    display: flex; align-items: center; gap: 9px;
+    padding: 12px 18px; border-bottom: 1px solid var(--line);
+    background: rgba(255,255,255,0.018);
+  }
+  .ball { width: 10px; height: 10px; border-radius: 50%; }
+  .b1 { background: #ff5f57; } .b2 { background: #febc2e; } .b3 { background: #28c840; }
+  .fname { margin-left: 8px; font-family: Consolas, monospace; font-size: 12.5px; color: var(--muted); }
+  .run-tag {
+    margin-left: auto; font-family: Consolas, monospace; font-size: 11.5px;
+    color: var(--green); background: rgba(74,222,128,0.1);
+    padding: 3px 10px; border-radius: 6px; border: 1px solid rgba(74,222,128,0.2);
+  }
+  pre {
+    padding: 22px 24px; overflow-x: auto;
+    font-family: Consolas, "SF Mono", Menlo, monospace;
+    font-size: 13.5px; line-height: 1.75; tab-size: 4;
+  }
+  .k { color: #ff7ab2; }        /* keyword */
+  .t { color: #7dd3fc; }        /* type */
+  .f { color: #fbbf24; }        /* function */
+  .s { color: #86efac; }        /* string */
+  .n { color: #c4b5fd; }        /* number */
+  .c { color: #4a5b72; font-style: italic; }
+  .o { color: #94a3b8; }
+  .out {
+    border-top: 1px solid var(--line);
+    padding: 16px 24px; font-family: Consolas, monospace;
+    font-size: 12.8px; color: var(--green);
+    background: rgba(74,222,128,0.03);
+    white-space: pre-wrap;
+  }
+  .out::before { content: "$ "; color: var(--muted); }
+
+  /* ---------- 管线 ---------- */
+  .pipe { display: flex; align-items: stretch; gap: 10px; flex-wrap: wrap; }
+  .stage {
+    flex: 1 1 130px; min-width: 130px;
+    background: var(--panel); border: 1px solid var(--line);
+    border-radius: 11px; padding: 16px 14px; text-align: center;
+    position: relative; transition: all .2s;
+  }
+  .stage:hover { border-color: rgba(56,189,248,0.35); background: var(--panel-hover); }
+  .stage .no {
+    font-family: Consolas, monospace; font-size: 10.5px; color: var(--accent);
+    letter-spacing: 1px; margin-bottom: 6px;
+  }
+  .stage .nm { font-size: 13.5px; font-weight: 600; }
+  .stage .ds { font-size: 11.5px; color: var(--muted); margin-top: 3px; font-family: Consolas, monospace; }
+  .arrow {
+    display: grid; place-items: center; color: var(--muted);
+    font-size: 16px; flex: 0 0 14px;
+  }
+  @media (max-width: 760px) { .arrow { display: none; } }
+
+  /* ---------- 表格 ---------- */
+  table { width: 100%; border-collapse: collapse; font-size: 13.8px; }
+  thead th {
+    text-align: left; padding: 11px 14px; color: var(--muted);
+    font-weight: 500; font-size: 12.5px; letter-spacing: .4px;
+    border-bottom: 1px solid var(--line);
+  }
+  tbody td { padding: 11px 14px; border-bottom: 1px solid rgba(255,255,255,0.045); }
+  tbody tr:hover td { background: rgba(255,255,255,0.022); }
+  td code, .mono {
+    font-family: Consolas, monospace; font-size: 12.6px;
+    color: var(--accent); background: rgba(56,189,248,0.08);
+    padding: 1.5px 7px; border-radius: 5px;
+  }
+
+  /* ---------- 页脚 ---------- */
+  footer {
+    border-top: 1px solid var(--line); padding: 34px 0 46px;
+    text-align: center; color: var(--muted); font-size: 12.8px;
+  }
+  footer .fbrand { color: var(--text); font-weight: 600; margin-bottom: 6px; }
+  footer .mono { color: var(--muted); background: none; padding: 0; }
+
+  .reveal { opacity: 0; transform: translateY(14px); transition: opacity .55s ease, transform .55s ease; }
+  .reveal.on { opacity: 1; transform: none; }
+</style>
+</head>
+<body>
+<div class="grid-bg"></div>
+
+<header>
+  <div class="wrap nav">
+    <div class="brand">
+      <div class="logo">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="8 6 3 12 8 18"></polyline>
+          <polyline points="16 6 21 12 16 18"></polyline>
+        </svg>
+      </div>
+      <span>QIU<em>++</em></span>
+    </div>
+    <nav class="nav-links">
+      <a href="#features">特性</a>
+      <a href="#code">示例</a>
+      <a href="#pipeline">原理</a>
+      <a href="#ide">IDE</a>
+      <a href="#start">上手</a>
+    </nav>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="hero">
+    <div class="badge"><span class="dot"></span>v1.0.0 · 编译器已就绪</div>
+    <h1>QIU<span class="plus">++</span></h1>
+    <p class="sub">
+      一门自己从零写的编程语言。<b>静态类型</b>、<b>编译为原生机器码</b>，
+      没有虚拟机，没有解释器 —— 而且有两条后端：一条借 gcc，一条<b>直接吐机器码</b>。
+    </p>
+    <div class="cta">
+      <a class="btn btn-primary" href="#start">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+        开始使用
+      </a>
+      <a class="btn btn-ghost" href="#pipeline">qiuc build --arch x64</a>
+    </div>
+  </div>
+</div>
+
+<div class="wrap">
+  <section id="features">
+    <div class="sec-head reveal">
+      <h2>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"></path></svg>
+        语言内核
+      </h2>
+      <p>小而完整 —— 该有的都有，不该有的不塞。</p>
+    </div>
+    <div class="cards">
+      <div class="card reveal">
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"></path><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg></div>
+        <h3>静态类型 + 推断</h3>
+        <p>int / float / bool / string / [T]。写不写类型标注都行，编译器在生成代码前就把类型算清楚了。</p>
+      </div>
+      <div class="card reveal">
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"></rect><line x1="8" y1="21" x2="16" y2="21"></line><line x1="12" y1="17" x2="12" y2="21"></line></svg></div>
+        <h3>双后端 · 可交叉编译</h3>
+        <p>C 后端交给 gcc；原生后端直接生成 x86 / x86-64 机器码并自建 PE —— 不经过 C，也不调用链接器。</p>
+      </div>
+      <div class="card reveal">
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg></div>
+        <h3>说人话的报错</h3>
+        <p>每一处错误都带文件、行号、源码行和插入符，并用中文说清楚「为什么错、该怎么改」。</p>
+      </div>
+      <div class="card reveal">
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a10 10 0 1 0 10 10"></path><path d="M12 6v6l4 2"></path></svg></div>
+        <h3>零 GC 负担</h3>
+        <p>字符串与数组走 arena 分配器，退出时一次释放。没有引用计数开销，也没有悬垂指针。</p>
+      </div>
+      <div class="card reveal">
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"></polyline><line x1="12" y1="19" x2="20" y2="19"></line></svg></div>
+        <h3>零依赖工具链</h3>
+        <p>编译器本身就是个 120KB 的 C 程序，运行时被嵌进 exe 里。不需要装任何 SDK。</p>
+      </div>
+      <div class="card reveal">
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg></div>
+        <h3>可读的中间产物</h3>
+        <p><span class="mono">qiuc c</span> 能把生成的 C 代码吐出来 —— 每一步都能看，不搞黑盒。</p>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="wrap">
+  <section id="code">
+    <div class="sec-head reveal">
+      <h2>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg>
+        写起来是这样的
+      </h2>
+      <p>函数、区间循环、数组、字符串拼接 —— 语法干净，没有多余符号。</p>
+    </div>
+
+    <div class="code-panel reveal">
+      <div class="code-bar">
+        <span class="ball b1"></span><span class="ball b2"></span><span class="ball b3"></span>
+        <span class="fname">examples/fib.qiu</span>
+        <span class="run-tag">编译通过</span>
+      </div>
+<pre><span class="c">// 递归：参数必须标类型，返回值可推断</span>
+<span class="k">func</span> <span class="f">fib</span>(n: <span class="t">int</span>) <span class="o">-&gt;</span> <span class="t">int</span> {
+    <span class="k">if</span> n <span class="o">&lt;</span> <span class="n">2</span> { <span class="k">return</span> n; }
+    <span class="k">return</span> <span class="f">fib</span>(n <span class="o">-</span> <span class="n">1</span>) <span class="o">+</span> <span class="f">fib</span>(n <span class="o">-</span> <span class="n">2</span>);
+}
+
+<span class="k">let</span> total <span class="o">=</span> <span class="n">0</span>;
+<span class="k">for</span> i <span class="k">in</span> <span class="n">0</span><span class="o">..</span><span class="n">10</span> {          <span class="c">// 半开区间 [0, 10)</span>
+    total <span class="o">+=</span> <span class="f">fib</span>(i);
+}
+
+<span class="k">let</span> nums <span class="o">=</span> [<span class="n">5</span>, <span class="n">3</span>, <span class="n">8</span>, <span class="n">1</span>];
+<span class="f">push</span>(nums, <span class="n">9</span>);
+
+<span class="f">print</span>(<span class="s">"fib 之和 = "</span> <span class="o">+</span> total);
+<span class="f">print</span>(<span class="s">"数组长度"</span>, <span class="f">len</span>(nums), nums);
+</pre>
+      <div class="out">fib 之和 = 88
+数组长度 5 [5, 3, 8, 1, 9]</div>
+    </div>
+  </section>
+</div>
+
+<div class="wrap">
+  <section id="pipeline">
+    <div class="sec-head reveal">
+      <h2>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+        两条编译路径
+      </h2>
+      <p>同一份 AST，可以走 C 后端交给 gcc，也可以直接落到机器码 —— 后者完全不需要 C。</p>
+    </div>
+
+    <div class="reveal" style="margin-bottom:8px">
+      <div style="display:flex;align-items:center;gap:9px;font-size:12.5px;color:var(--muted);margin-bottom:10px;font-family:Consolas,monospace">
+        <span style="width:6px;height:6px;border-radius:50%;background:#38bdf8"></span>
+        路径 A · C 后端（默认）
+      </div>
+      <div class="pipe">
+        <div class="stage"><div class="no">01</div><div class="nm">词法分析</div><div class="ds">lexer.c</div></div>
+        <div class="arrow">→</div>
+        <div class="stage"><div class="no">02</div><div class="nm">语法分析</div><div class="ds">parser.c</div></div>
+        <div class="arrow">→</div>
+        <div class="stage"><div class="no">03</div><div class="nm">类型推断</div><div class="ds">codegen.c</div></div>
+        <div class="arrow">→</div>
+        <div class="stage"><div class="no">04</div><div class="nm">C 代码生成</div><div class="ds">codegen.c</div></div>
+        <div class="arrow">→</div>
+        <div class="stage" style="border-color:rgba(56,189,248,.3)"><div class="no">05</div><div class="nm">gcc</div><div class="ds">.exe</div></div>
+      </div>
+    </div>
+
+    <div class="reveal" style="margin-top:26px">
+      <div style="display:flex;align-items:center;gap:9px;font-size:12.5px;color:var(--muted);margin-bottom:10px;font-family:Consolas,monospace">
+        <span style="width:6px;height:6px;border-radius:50%;background:var(--green)"></span>
+        路径 B · 原生后端（--arch x64 / x86）
+      </div>
+      <div class="pipe">
+        <div class="stage"><div class="no">01</div><div class="nm">词法分析</div><div class="ds">lexer.c</div></div>
+        <div class="arrow">→</div>
+        <div class="stage"><div class="no">02</div><div class="nm">语法分析</div><div class="ds">parser.c</div></div>
+        <div class="arrow">→</div>
+        <div class="stage"><div class="no">03</div><div class="nm">指令编码</div><div class="ds">asm.c</div></div>
+        <div class="arrow">→</div>
+        <div class="stage"><div class="no">04</div><div class="nm">PE 组装</div><div class="ds">pe.c</div></div>
+        <div class="arrow">→</div>
+        <div class="stage" style="border-color:rgba(74,222,128,.32)"><div class="no">05</div><div class="nm">.exe</div><div class="ds">零依赖</div></div>
+      </div>
+    </div>
+
+    <div class="reveal" style="margin-top:32px">
+      <table>
+        <thead>
+          <tr>
+            <th>能力</th>
+            <th style="text-align:center">C 后端</th>
+            <th style="text-align:center">原生 x64</th>
+            <th style="text-align:center">原生 x86</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>int / bool / string</td><td style="text-align:center;color:#4ade80">✓</td><td style="text-align:center;color:#4ade80">✓</td><td style="text-align:center;color:#4ade80">✓</td></tr>
+          <tr><td>float</td><td style="text-align:center;color:#4ade80">✓</td><td style="text-align:center;color:#4ade80">✓</td><td style="text-align:center;color:#7387a0">—</td></tr>
+          <tr><td>数组</td><td style="text-align:center;color:#4ade80">✓</td><td style="text-align:center;color:#7387a0">—</td><td style="text-align:center;color:#7387a0">—</td></tr>
+          <tr><td>函数 / 递归 / 控制流</td><td style="text-align:center;color:#4ade80">✓</td><td style="text-align:center;color:#4ade80">✓</td><td style="text-align:center;color:#4ade80">✓</td></tr>
+          <tr><td>字符串拼接</td><td style="text-align:center;color:#4ade80">✓</td><td style="text-align:center;color:#4ade80">✓</td><td style="text-align:center;color:#4ade80">✓</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+
+<div class="wrap">
+  <section id="ide">
+    <div class="sec-head reveal">
+      <h2>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"></rect><line x1="8" y1="21" x2="16" y2="21"></line><line x1="12" y1="17" x2="12" y2="21"></line></svg>
+        自带 IDE
+      </h2>
+      <p>双击 <span class="mono">build\qiuide.exe</span>，浏览器打开一个零依赖的本地 IDE。</p>
+    </div>
+
+    <div class="reveal" style="background:var(--code-bg);border:1px solid var(--line);border-radius:14px;overflow:hidden;box-shadow:0 26px 70px rgba(0,0,0,.55)">
+      <div style="display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line);background:rgba(255,255,255,.02)">
+        <div style="width:22px;height:22px;border-radius:6px;background:#0d1520;border:1px solid rgba(56,189,248,.4);display:grid;place-items:center">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="width:12px;height:12px"><polyline points="8 6 3 12 8 18"></polyline><polyline points="16 6 21 12 16 18"></polyline></svg>
+        </div>
+        <span style="font-size:12.5px;font-weight:600">QIU<span style="color:var(--accent)">++</span> <span style="color:var(--muted);font-weight:400;font-family:Consolas,monospace;font-size:10.5px;border:1px solid var(--line);padding:1px 5px;border-radius:4px">IDE</span></span>
+        <span style="margin-left:auto;display:flex;gap:7px;align-items:center">
+          <span style="font:11px Consolas,monospace;color:var(--muted);border:1px solid var(--line);border-radius:6px;padding:3px 9px">原生 x86-64</span>
+          <span style="font:11px Consolas,monospace;color:#04121c;background:var(--accent);border-radius:6px;padding:4px 12px;font-weight:700">▶ 运行</span>
+        </span>
+      </div>
+
+      <div style="display:grid;grid-template-columns:150px 1fr 210px;min-height:250px">
+        <!-- 文件树 -->
+        <div style="border-right:1px solid var(--line);padding:8px 0;font:11.5px Consolas,monospace">
+          <div style="padding:6px 12px;color:#4d5f75;font-size:10px;letter-spacing:1px">EXAMPLES</div>
+          <div style="padding:5px 12px;color:var(--accent);background:rgba(56,189,248,.09);border-left:2px solid var(--accent)">fib.qiu</div>
+          <div style="padding:5px 12px;color:#9fb0c4">hello.qiu</div>
+          <div style="padding:5px 12px;color:#9fb0c4">sort.qiu</div>
+          <div style="padding:5px 12px;color:#9fb0c4">primes.qiu</div>
+          <div style="padding:5px 12px;color:#9fb0c4">strings.qiu</div>
+        </div>
+        <!-- 代码 -->
+        <div style="padding:10px 0;font:11.5px/1.85 Consolas,monospace;overflow:hidden;border-right:1px solid var(--line)">
+          <div style="display:flex"><span style="color:#2f3f52;width:30px;text-align:right;padding-right:11px">1</span><span><span class="k">func</span> <span class="f">fib</span>(n: <span class="t">int</span>) <span class="o">-&gt;</span> <span class="t">int</span> {</span></div>
+          <div style="display:flex;background:rgba(56,189,248,.035)"><span style="color:#2f3f52;width:30px;text-align:right;padding-right:11px">2</span><span>&nbsp;&nbsp;&nbsp;&nbsp;<span class="k">if</span> n <span class="o">&lt;</span> <span class="n">2</span> { <span class="k">return</span> n; }</span></div>
+          <div style="display:flex"><span style="color:#2f3f52;width:30px;text-align:right;padding-right:11px">3</span><span>&nbsp;&nbsp;&nbsp;&nbsp;<span class="k">return</span> <span class="f">fib</span>(n <span class="o">-</span> <span class="n">1</span>) <span class="o">+</span> <span class="f">fib</span>(n <span class="o">-</span> <span class="n">2</span>);</span></div>
+          <div style="display:flex"><span style="color:#2f3f52;width:30px;text-align:right;padding-right:11px">4</span><span>}</span></div>
+          <div style="display:flex"><span style="color:#2f3f52;width:30px;text-align:right;padding-right:11px">5</span><span></span></div>
+          <div style="display:flex"><span style="color:#2f3f52;width:30px;text-align:right;padding-right:11px">6</span><span><span class="k">let</span> total <span class="o">=</span> <span class="n">0</span>;</span></div>
+          <div style="display:flex"><span style="color:#2f3f52;width:30px;text-align:right;padding-right:11px">7</span><span><span class="k">for</span> i <span class="k">in</span> <span class="n">0</span><span class="o">..</span><span class="n">10</span> {</span></div>
+          <div style="display:flex"><span style="color:#2f3f52;width:30px;text-align:right;padding-right:11px">8</span><span>&nbsp;&nbsp;&nbsp;&nbsp;total <span class="o">+=</span> <span class="f">fib</span>(i);</span></div>
+          <div style="display:flex"><span style="color:#2f3f52;width:30px;text-align:right;padding-right:11px">9</span><span>}</span></div>
+          <div style="display:flex"><span style="color:#2f3f52;width:30px;text-align:right;padding-right:11px">10</span><span><span class="f">print</span>(<span class="s">"总和 = "</span> <span class="o">+</span> total);</span></div>
+          <div style="display:flex"><span style="color:#2f3f52;width:30px;text-align:right;padding-right:11px">11</span><span style="color:#4a5b72">// Ctrl+Enter 直接运行</span></div>
+        </div>
+        <!-- 输出 -->
+        <div style="padding:10px 12px;font:11.5px/1.8 Consolas,monospace;background:rgba(255,255,255,.012)">
+          <div style="color:#5a6c82;font-size:10px;letter-spacing:1px;margin-bottom:8px">
+            <span style="display:inline-block;width:6px;height:6px;border-radius:50%;background:#4ade80;box-shadow:0 0 8px rgba(74,222,128,.5);margin-right:6px"></span>输出
+          </div>
+          <div style="color:#4ade80">运行成功</div>
+          <div style="color:#b6c6d8">总和 = 88</div>
+          <div style="color:#3f5064;margin-top:6px">43 ms · exit 0</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="cards" style="margin-top:18px">
+      <div class="card reveal">
+        <h3>编辑器</h3>
+        <p>行号、语法高亮、自动缩进、Tab 转空格、当前行高亮。没有外部依赖，一个 HTML 文件搞定。</p>
+      </div>
+      <div class="card reveal">
+        <h3>一键切换目标</h3>
+        <p>顶栏可以随时在「C 后端 / 原生 x64 / 原生 x86」之间切换，同一份代码三种产物。</p>
+      </div>
+      <div class="card reveal">
+        <h3>错误可跳转</h3>
+        <p>编译错误会显示行号与插入符，点击输出里的位置，编辑器直接定位到那一行。</p>
+      </div>
+    </div>
+
+    <div class="reveal" style="margin-top:22px;text-align:center">
+      <span style="font:12.5px Consolas,monospace;color:var(--muted)">build\qiuide.exe</span>
+      <span style="color:var(--muted);margin:0 8px">→</span>
+      <span style="font:12.5px Consolas,monospace;color:var(--accent)">http://127.0.0.1:8765</span>
+    </div>
+  </section>
+</div>
+
+<div class="wrap">
+  <section id="start">
+    <div class="sec-head reveal">
+      <h2>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+        三步跑起来
+      </h2>
+      <p>gcc 已经在 D:\MinGW 里躺着，脚本自己去拿，不用配环境变量。</p>
+    </div>
+
+    <div class="cards" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr))">
+      <div class="card reveal">
+        <h3>1 · 构建编译器</h3>
+        <p style="margin-bottom:14px">双击或在终端执行：</p>
+        <pre style="padding:0;font-size:13px;color:var(--accent)">build.bat</pre>
+        <p style="margin-top:14px">产物：<span class="mono">build\qiuc.exe</span></p>
+      </div>
+      <div class="card reveal">
+        <h3>2 · 写一个程序</h3>
+        <p style="margin-bottom:14px">新建 <span class="mono">hello.qiu</span>：</p>
+        <pre style="padding:0;font-size:13px;line-height:1.7"><span class="f">print</span>(<span class="s">"你好，QIU++！"</span>);</pre>
+      </div>
+      <div class="card reveal">
+        <h3>3 · 编译并运行</h3>
+        <p style="margin-bottom:14px">直接跑，或产出独立 exe：</p>
+        <pre style="padding:0;font-size:13px;line-height:1.9;color:var(--accent)">build\qiuc.exe run hello.qiu
+build\qiuc.exe build hello.qiu</pre>
+      </div>
+      <div class="card reveal">
+        <h3>4 · 或者直接开 IDE</h3>
+        <p style="margin-bottom:14px">双击 <span class="mono">build\qiuide.exe</span>，浏览器自动打开：</p>
+        <pre style="padding:0;font-size:13px;color:var(--accent)">http://127.0.0.1:8765</pre>
+        <p style="margin-top:12px;font-size:12.5px">左边选文件，中间写代码，右边看输出。</p>
+      </div>
+    </div>
+
+    <div class="reveal" style="margin-top:26px">
+      <table>
+        <thead><tr><th>命令</th><th>作用</th></tr></thead>
+        <tbody>
+          <tr><td><code>qiuc build &lt;文件&gt; [-o 输出]</code></td><td>编译为原生可执行文件</td></tr>
+          <tr><td><code>qiuc run &lt;文件&gt; [参数...]</code></td><td>编译到临时目录并立即运行</td></tr>
+          <tr><td><code>qiuc check &lt;文件&gt;</code></td><td>只做语法与类型检查</td></tr>
+          <tr><td><code>qiuc c &lt;文件&gt; [-o 输出.c]</code></td><td>只生成 C 代码，观察后端产物</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+
+<footer>
+  <div class="wrap">
+    <div class="fbrand">QIU++ v1.0.0</div>
+    <div>词法 · 语法 · 类型 · C 代码生成 · 指令编码 · PE 组装 —— 全部手写，约 6800 行 C</div>
+    <div class="mono" style="margin-top:8px">by QIU 科技</div>
+  </div>
+</footer>
+
+<script>
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach((e, i) => {
+      if (e.isIntersecting) {
+        setTimeout(() => e.target.classList.add('on'), i * 55);
+        io.unobserve(e.target);
+      }
+    });
+  }, { threshold: 0.12 });
+  document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+</script>
+</body>
+</html>

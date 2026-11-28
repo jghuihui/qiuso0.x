@@ -1,0 +1,38 @@
+// ============================================================
+//  fib.qiu —— 斐波那契数列：递归 vs 迭代
+//  运行: qiuc run examples/fib.qiu
+// ============================================================
+
+func fib_rec(n: int) -> int {
+    if n < 2 { return n; }
+    return fib_rec(n - 1) + fib_rec(n - 2);
+}
+
+func fib_iter(n: int) -> int {
+    if n < 2 { return n; }
+    var a = 0;
+    var b = 1;
+    for i in 2..=n {
+        let t = a + b;
+        a = b;
+        b = t;
+    }
+    return b;
+}
+
+print("=== 递归：fib(0) .. fib(15) ===");
+for i in 0..=15 {
+    write(fib_rec(i), " ");
+}
+print("");
+
+print("");
+print("=== 迭代：大数 ===");
+print("fib(50) =", fib_iter(50));
+print("fib(80) =", fib_iter(80));
+
+print("");
+print("=== 比值逼近黄金分割 ===");
+let a = fib_iter(60);
+let b = fib_iter(61);
+print("fib(61)/fib(60) =", float(b) / float(a));

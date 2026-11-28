@@ -1,0 +1,54 @@
+// ============================================================
+//  bench.qiu —— 性能基准（验证原生编译的速度）
+//  运行: qiuc run examples/bench.qiu
+// ============================================================
+
+print("=== QIU++ 性能基准 ===");
+print("");
+
+// --- 1. 整数累加 ---
+let t0 = now_ms();
+var sum = 0;
+for i in 0..100000000 {
+    sum += i;
+}
+let t1 = now_ms();
+print("1 亿次整数加法:", t1 - t0, "ms   结果 =", sum);
+
+// --- 2. 素数统计（试除法）---
+t0 = now_ms();
+var primes = 0;
+for n in 2..300000 {
+    var is_p = true;
+    var d = 2;
+    while d * d <= n {
+        if n % d == 0 { is_p = false; break; }
+        d += 1;
+    }
+    if is_p { primes += 1; }
+}
+t1 = now_ms();
+print("30 万以内素数试除:", t1 - t0, "ms   共", primes, "个");
+
+// --- 3. 递归调用 ---
+func fib(n: int) -> int {
+    if n < 2 { return n; }
+    return fib(n - 1) + fib(n - 2);
+}
+t0 = now_ms();
+let f = fib(32);
+t1 = now_ms();
+print("fib(32) =", f, " 耗时", t1 - t0, "ms");
+
+// --- 4. 数组操作 ---
+t0 = now_ms();
+let arr: [int] = [];
+for i in 0..2000000 {
+    push(arr, i * 2);
+}
+var total = 0;
+for i in 0..len(arr) {
+    total += arr[i];
+}
+t1 = now_ms();
+print("200 万元素 push + 遍历:", t1 - t0, "ms   总和 =", total);

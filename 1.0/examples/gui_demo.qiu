@@ -1,0 +1,33 @@
+// ============================================================
+//  gui_demo.qiu —— 真正的 Windows 窗口程序
+//  运行: qiuc run examples/gui_demo.qiu
+//
+//  这是由 QIU++ 编译出来的原生窗口：没有 Electron、没有浏览器，
+//  底层直接调用 Win32 API。
+// ============================================================
+
+let win = window("QIU++ GUI 演示", 660, 460);
+
+let title = label(win, "QIU++ 图形界面", 30, 22, 400, 40);
+let hint  = label(win, "输入你的名字，然后点右边的按钮：", 30, 78, 360, 24);
+let name  = input(win, "", 30, 106, 330, 32);
+let go    = button(win, "打招呼", 372, 106, 110, 32);
+let out   = textarea(win, "（这里会显示结果）", 30, 158, 452, 240);
+
+set_font(title, 26);
+set_font(go, 16);
+
+func on_click(id: int) {
+    if id == go {
+        let who = text_of(name);
+        if len(who) == 0 {
+            set_text(out, "你还没输入名字呢。");
+        } else {
+            set_text(out, "你好，" + who + "！" + "\n\n" +
+                          "这是一个由 QIU++ 编译出来的原生 Windows 窗口。" + "\n" +
+                          "没有 Electron，没有浏览器，直接调用 Win32 API。");
+        }
+    }
+}
+
+gui_run(win);

@@ -1,0 +1,26 @@
+{
+    "name": "qiu-lang",
+    "displayName": "QIU++",
+    "description": "QIU++ 语言语法高亮",
+    "version": "1.0.0",
+    "publisher": "qiu",
+    "engines": { "vscode": "^1.60.0" },
+    "categories": ["Programming Languages"],
+    "contributes": {
+        "languages": [
+            {
+                "id": "qiu",
+                "aliases": ["QIU++", "qiu"],
+                "extensions": [".qiu"],
+                "configuration": "./language-configuration.json"
+            }
+        ],
+        "grammars": [
+            {
+                "language": "qiu",
+                "scopeName": "source.qiu",
+                "path": "./syntaxes/qiu.tmLanguage.json"
+            }
+        ]
+    }
+}

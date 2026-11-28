@@ -1,0 +1,48 @@
+// ============================================================
+//  native_demo.qiu —— 原生后端演示（不经过 C）
+//  运行: qiuc run examples/native_demo.qiu --arch x64
+//        qiuc run examples/native_demo.qiu --arch x86
+// ============================================================
+
+func is_prime(n: int) -> bool {
+    if n < 2 { return false; }
+    var d = 2;
+    while d * d <= n {
+        if n % d == 0 { return false; }
+        d += 1;
+    }
+    return true;
+}
+
+var count = 0;
+for i in 2..200 {
+    if is_prime(i) { count += 1; }
+}
+print("2..199 之间的素数:", count, "个");
+
+func collatz(n: int) -> int {
+    var steps = 0;
+    while n != 1 {
+        if n % 2 == 0 { n = n / 2; }
+        else { n = 3 * n + 1; }
+        steps += 1;
+    }
+    return steps;
+}
+print("collatz(27) 需要", collatz(27), "步");
+
+func gcd(a: int, b: int) -> int {
+    while b != 0 {
+        let t = b;
+        b = a % b;
+        a = t;
+    }
+    return a;
+}
+print("gcd(1071, 462) =", gcd(1071, 462));
+
+let who = "QIU";
+print("你好，" + who + "++ 原生后端");
+
+// 浮点需要 x64 原生后端（或任意 C 后端），见 native_float.qiu
+print("7 / 2 =", 7 / 2, "（整数除法）");
